@@ -65,6 +65,7 @@ if (CATHEDRAL_PCH)
             <algorithm>
             <array>
             <filesystem>
+            <format>
             <functional>
             <memory>
             <optional>

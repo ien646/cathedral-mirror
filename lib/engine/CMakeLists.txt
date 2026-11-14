@@ -29,12 +29,16 @@ if (CATHEDRAL_PCH)
 
             <algorithm>
             <array>
+            <cstddef>
+            <cstdint>
             <filesystem>
+            <format>
             <functional>
             <memory>
             <optional>
             <ranges>
             <string>
+            <variant>
             <vector>
 
             <magic_enum.hpp>

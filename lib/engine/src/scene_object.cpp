@@ -26,8 +26,8 @@ namespace cathedral::engine
 
     std::string scene_object::get_full_name(const std::string& separator) const
     {
-        std::string result = "";
-        std::vector<const scene_object*> branch = get_node_branch();
+        std::string result;
+        const std::vector<const scene_object*> branch = get_node_branch();
         for (size_t i = 0; i < branch.size(); ++i)
         {
             result += branch[i]->name();

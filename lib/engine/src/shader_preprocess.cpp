@@ -68,8 +68,8 @@ layout (location = 3) in vec4 VERTEX_COLOR;
         // type name (opt=array)
         std::expected<shader_variable, std::string> parse_shader_variable(std::string_view line)
         {
-            auto segments_range = ien::str_splitv(line, ' ') |
-                                  std::views::filter([](const auto& elem) { return elem != " " && elem != ";"; });
+            auto segments_range = ien::str_splitv(line, ' ')
+                                  | std::views::filter([](const auto& elem) { return elem != " " && elem != ";"; });
             std::vector<std::string_view> segments(segments_range.begin(), segments_range.end());
 
             // Special case for sampler2D
@@ -199,8 +199,9 @@ layout (location = 3) in vec4 VERTEX_COLOR;
             for (const auto lines = ien::str_splitv(*source, '\n'); const auto& line : lines)
             {
                 auto clean_line = ien::str_trim(ien::str_trim(line), '\t');
-                auto erased_range =
-                    std::ranges::unique(clean_line, [](const char lhs, const char rhs) { return lhs == ' ' && rhs == ' '; });
+                const auto erased_range = std::ranges::unique(clean_line, [](const char lhs, const char rhs) {
+                    return lhs == ' ' && rhs == ' ';
+                });
                 clean_line.erase(erased_range.begin(), erased_range.end());
 
                 if (clean_line.starts_with(tag))
@@ -230,8 +231,9 @@ layout (location = 3) in vec4 VERTEX_COLOR;
             for (const auto lines = ien::str_splitv(*source, '\n'); const auto& line : lines)
             {
                 auto clean_line = ien::str_trim(ien::str_trim(line), '\t');
-                auto erased_range =
-                    std::ranges::unique(clean_line, [](const char lhs, const char rhs) { return lhs == ' ' && rhs == ' '; });
+                auto erased_range = std::ranges::unique(clean_line, [](const char lhs, const char rhs) {
+                    return lhs == ' ' && rhs == ' ';
+                });
                 clean_line.erase(erased_range.begin(), erased_range.end());
 
                 if (clean_line.starts_with(tag))
@@ -261,8 +263,9 @@ layout (location = 3) in vec4 VERTEX_COLOR;
             for (const auto lines = ien::str_splitv(*source, '\n'); const auto& line : lines)
             {
                 auto clean_line = ien::str_trim(ien::str_trim(line), '\t');
-                auto erased_range =
-                    std::ranges::unique(clean_line, [](const char lhs, const char rhs) { return lhs == ' ' && rhs == ' '; });
+                auto erased_range = std::ranges::unique(clean_line, [](const char lhs, const char rhs) {
+                    return lhs == ' ' && rhs == ' ';
+                });
                 clean_line.erase(erased_range.begin(), erased_range.end());
 
                 if (clean_line.starts_with(tag))
@@ -287,7 +290,7 @@ layout (location = 3) in vec4 VERTEX_COLOR;
         {
             std::string result;
             result += gfx::shader_data_type_glslstr(var.type);
-            result += " ";
+            result += ' ';
             result += var.name;
             if (var.count > 1)
             {

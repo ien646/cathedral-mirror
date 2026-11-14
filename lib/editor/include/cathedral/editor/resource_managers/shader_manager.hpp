@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../../../../../.cache/imguicolortextedit/c167bc661c755c3569c6e2f2fe8eb60fd28cd75d/TextEditor.h"
+#include <TextEditor.h>
 
 #include <cathedral/core.hpp>
 #include <cathedral/editor/dialogs/confirm_dialog.hpp>
