@@ -12,6 +12,8 @@ namespace cathedral::engine
     class text_node : public drawable_node
     {
     public:
+        CATHEDRAL_SCENE_OBJECT_DECL(text_node);
+
         using drawable_node::drawable_node;
 
         void set_text(std::u32string text);
@@ -34,6 +36,7 @@ namespace cathedral::engine
         std::unique_ptr<scene_object> copy(const std::string& name, bool copy_children) const override;
 
         static constexpr char typestr[] = "CE::text";
+
         constexpr node_type type() const override { return node_type::from_chars(typestr); }
 
     private:

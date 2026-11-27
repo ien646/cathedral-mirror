@@ -8,6 +8,8 @@ namespace cathedral::engine
     class directional_light_node : public node
     {
     public:
+        CATHEDRAL_SCENE_OBJECT_DECL(directional_light_node);
+
         using node::node;
 
         glm::vec3 direction() const;

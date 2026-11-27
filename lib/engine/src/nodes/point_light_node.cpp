@@ -1,10 +1,12 @@
-#include "cathedral/engine/scene.hpp"
-#include "cathedral/geometry/sphere.hpp"
-
 #include <cathedral/engine/nodes/point_light_node.hpp>
+
+#include <cathedral/engine/scene.hpp>
+#include <cathedral/geometry/sphere.hpp>
 
 namespace cathedral::engine
 {
+    CATHEDRAL_SCENE_OBJECT_IMPL(point_light_node);
+
     glm::vec3 point_light_node::position() const
     {
         return _data.position;

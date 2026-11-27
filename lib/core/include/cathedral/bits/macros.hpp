@@ -14,7 +14,8 @@
     type(type&&) = default;                                                                                                 \
     type& operator=(type&&) = default
 
-#define CATHEDRAL_CONCAT(a, b) a##b
+#define CATHEDRAL_CONCAT_IMPL(a, b) a##b
+#define CATHEDRAL_CONCAT(a, b) CATHEDRAL_CONCAT_IMPL(a, b)
 #define CATHEDRAL_UNIQUE_SUFFIX(x, id) CATHEDRAL_CONCAT(x, id)
 
 #ifndef CATHEDRAL_PADDING_BYTE

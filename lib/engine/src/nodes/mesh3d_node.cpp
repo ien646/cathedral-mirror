@@ -4,6 +4,8 @@
 
 namespace cathedral::engine
 {
+    CATHEDRAL_SCENE_OBJECT_IMPL(mesh3d_node);
+
     void mesh3d_node::render(scene& scene)
     {
         if (_disabled || (_disabled_in_editor && scene.in_editor_mode()))

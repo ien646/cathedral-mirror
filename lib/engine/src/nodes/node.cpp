@@ -11,6 +11,8 @@
 
 namespace cathedral::engine
 {
+    CATHEDRAL_SCENE_OBJECT_IMPL(node);
+
     glm::vec3 node::local_position() const
     {
         return _local_transform.position();

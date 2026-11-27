@@ -1,5 +1,7 @@
 #include <cathedral/script/dynamic_script.hpp>
 
+#include "cathedral/script/dynamic_calls.hpp"
+
 #include <cathedral/engine/nodes/camera2d_node.hpp>
 #include <cathedral/engine/nodes/camera3d_node.hpp>
 #include <cathedral/engine/nodes/directional_light_node.hpp>
@@ -7,6 +9,7 @@
 #include <cathedral/engine/nodes/point_light_node.hpp>
 #include <cathedral/engine/nodes/text_node.hpp>
 #include <cathedral/engine/scene.hpp>
+#include <cathedral/script/helpers.hpp>
 
 #include <cathedral/script/global_state.hpp>
 
@@ -14,73 +17,21 @@ namespace
 {
     using namespace cathedral;
 
-    template <typename... TArgs>
+    template <bool Deltatime, typename... TArgs>
     void node_call(
         luabridge::LuaRef& func,
-        engine::scene_object* node,
+        engine::scene_object* obj,
         engine::scene& scene,
         const std::string& name,
-        TArgs&&... args)
+        double deltatime)
     {
-        std::variant<
-            engine::scene_object*,
-            engine::camera2d_node*,
-            engine::camera3d_node*,
-            engine::directional_light_node*,
-            engine::mesh3d_node*,
-            engine::node*,
-            engine::point_light_node*,
-            engine::text_node*>
-            cnode_ptr = node;
-        switch (node->type().id())
-        {
-        case engine::node_type::from_chars(engine::camera2d_node::typestr).id():
-            cnode_ptr = static_cast<engine::camera2d_node*>(node);
-            break;
-        case engine::node_type::from_chars(engine::camera3d_node::typestr).id():
-            cnode_ptr = static_cast<engine::camera3d_node*>(node);
-            break;
-        case engine::node_type::from_chars(engine::directional_light_node::typestr).id():
-            cnode_ptr = static_cast<engine::directional_light_node*>(node);
-            break;
-        case engine::node_type::from_chars(engine::mesh3d_node::typestr).id():
-            cnode_ptr = static_cast<engine::mesh3d_node*>(node);
-            break;
-        case engine::node_type::from_chars(engine::node::typestr).id():
-            cnode_ptr = static_cast<engine::node*>(node);
-            break;
-        case engine::node_type::from_chars(engine::point_light_node::typestr).id():
-            cnode_ptr = static_cast<engine::point_light_node*>(node);
+        script::dyncall_context ctx;
+        ctx.lua_func = &func;
+        ctx.scene = &scene;
+        ctx.deltatime = Deltatime ? &deltatime : nullptr;
+        ctx.name = &name;
 
-            break;
-        case engine::node_type::from_chars(engine::text_node::typestr).id():
-            cnode_ptr = static_cast<engine::text_node*>(node);
-            break;
-        default:
-            log_warning(std::format("Unknown node type: {}", node->type().string_view()));
-            break;
-        }
-        CRITICAL_CHECK(!func.isNil(), "Attempt to call null function");
-        CRITICAL_CHECK(func.isFunction(), "Attempt to call non function type");
-        const char* err = nullptr;
-        std::visit(
-            [&](const auto& node_ptr) {
-                const luabridge::TypeResult<void> result = func.callWithHandler<void>(
-                    [&](lua_State* L) -> int {
-                        err = luaL_tolstring(L, 1, nullptr);
-                        luaL_traceback(L, L, err, 1);
-                        return 1;
-                    },
-                    node_ptr,
-                    scene,
-                    std::forward<TArgs>(args)...);
-                if (result.error())
-                {
-                    log_error(std::format("{}: {}", name, result.error_cstr()));
-                    log_error(err);
-                }
-            },
-            cnode_ptr);
+        obj->dynamic_call(&ctx);
     }
 } // namespace
 
@@ -106,26 +57,26 @@ namespace cathedral::script
         {
             if (!_initialized)
             {
-                node_call(*_init, node, scene, _name);
+                node_call<false>(*_init, node, scene, _name, 0.0);
                 _initialized = true;
             }
         }
     }
 
-    void dynamic_script::tick(engine::scene_object* node, engine::scene& scene, double deltatime)
+    void dynamic_script::tick(engine::scene_object* node, engine::scene& scene, const double deltatime)
     {
         if (_tick.has_value())
         {
-            node_call(*_tick, node, scene, _name, deltatime);
+            node_call<true>(*_tick, node, scene, _name, deltatime);
         }
         _state.collect_garbage();
     }
 
-    void dynamic_script::editor_tick(engine::scene_object* node, engine::scene& scene, double deltatime)
+    void dynamic_script::editor_tick(engine::scene_object* node, engine::scene& scene, const double deltatime)
     {
         if (_editor_tick.has_value())
         {
-            node_call(*_editor_tick, node, scene, _name, deltatime);
+            node_call<true>(*_editor_tick, node, scene, _name, deltatime);
         }
         _state.collect_garbage();
     }
@@ -134,7 +85,7 @@ namespace cathedral::script
     {
         if (_teardown.has_value())
         {
-            node_call(*_teardown, node, scene, _name);
+            node_call<false>(*_teardown, node, scene, _name, 0.0);
         }
     }
 
@@ -142,7 +93,6 @@ namespace cathedral::script
     {
         _source = MOVE(s);
         lua_State* state = _environment->state();
-
         try
         {
             if (luaL_loadstring(state, _source.c_str()) != LUA_OK)

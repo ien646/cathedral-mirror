@@ -1,11 +1,10 @@
 #include <cathedral/project/project.hpp>
 
-#include "cathedral/script/dynamic_script.hpp"
-
 #include <cathedral/engine/native_script_registry.hpp>
 #include <cathedral/gfx/check.hpp>
 #include <cathedral/project/serialization/core/settings.hpp>
 #include <cathedral/project/serialization/engine/scene.hpp>
+#include <cathedral/script/dynamic_script.hpp>
 
 #include <ien/fs_utils.hpp>
 #include <ien/io_utils.hpp>
@@ -345,8 +344,9 @@ namespace cathedral::project
         return MOVE(impostor.root_nodes);
     }
 
-    void project::replace_scene_objects(const std::string& scene_name, std::vector<std::unique_ptr<engine::scene_object>> nodes)
-        const
+    void project::replace_scene_objects(
+        const std::string& scene_name,
+        std::vector<std::unique_ptr<engine::scene_object>> nodes) const
     {
         const auto scenes = available_scenes();
         CRITICAL_CHECK(std::ranges::find(scenes, scene_name) != scenes.end(), "Scene not found");

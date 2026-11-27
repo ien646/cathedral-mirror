@@ -6,6 +6,8 @@
 
 namespace cathedral::engine
 {
+    CATHEDRAL_SCENE_OBJECT_IMPL(directional_light_node);
+
     glm::vec3 directional_light_node::direction() const
     {
         return _data.direction;

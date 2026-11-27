@@ -17,6 +17,7 @@ target_link_libraries(${TARGET_NAME} PUBLIC
         cathedral-editor
         cathedral-gfx
         cathedral-project
+        cathedral-engine
         cathedral-script
 )
 

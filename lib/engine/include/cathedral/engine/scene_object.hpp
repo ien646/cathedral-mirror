@@ -35,9 +35,11 @@ namespace cathedral::engine
         scene_object& operator=(scene_object&&) = default;
 
         EXPORT_SCRIPT const std::string& name() const { return _name; }
+
         EXPORT_SCRIPT void set_name(const std::string_view name) { _name = name; }
 
         EXPORT_SCRIPT bool has_parent() const { return _parent != nullptr; }
+
         EXPORT_SCRIPT scene_object* parent() const { return _parent; }
 
         EXPORT_SCRIPT scene_object* add_child_node(const std::string& name, node_type type);
@@ -95,6 +97,8 @@ namespace cathedral::engine
 
         virtual std::unique_ptr<scene_object> copy(const std::string& copy_name, bool copy_children) const = 0;
 
+        virtual void dynamic_call(void* context) = 0;
+
         EXPORT_SCRIPT constexpr virtual node_type type() const = 0;
 
     protected:
@@ -109,3 +113,12 @@ namespace cathedral::engine
         bool _initialized = false;
     };
 } // namespace cathedral::engine
+
+#define CATHEDRAL_SCENE_OBJECT_DECL(T) virtual void dynamic_call(void* ctx) override;
+
+#define CATHEDRAL_SCENE_OBJECT_IMPL(T)                                                                                      \
+    extern void scene_object_dyncall(T*, void*);                                                                            \
+    void T::dynamic_call(void* context)                                                                                     \
+    {                                                                                                                       \
+        scene_object_dyncall(this, context);                                                                                \
+    }

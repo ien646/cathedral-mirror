@@ -8,6 +8,8 @@ namespace cathedral::engine
     class node : public scene_object
     {
     public:
+        CATHEDRAL_SCENE_OBJECT_DECL(node);
+
         using scene_object::scene_object;
 
         EXPORT_SCRIPT glm::vec3 local_position() const;

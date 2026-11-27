@@ -4,6 +4,8 @@
 
 namespace cathedral::engine
 {
+    CATHEDRAL_SCENE_OBJECT_IMPL(camera2d_node);
+
     void camera2d_node::tick(scene& scene, const double deltatime)
     {
         node::tick(scene, deltatime);

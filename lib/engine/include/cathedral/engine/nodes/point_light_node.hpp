@@ -8,6 +8,8 @@ namespace cathedral::engine
     class point_light_node : public node
     {
     public:
+        CATHEDRAL_SCENE_OBJECT_DECL(point_light_node);
+
         using node::node;
 
         EXPORT_SCRIPT glm::vec3 position() const;

@@ -13,6 +13,8 @@ namespace cathedral::engine
     class mesh3d_node final : public drawable_node
     {
     public:
+        CATHEDRAL_SCENE_OBJECT_DECL(mesh3d_node);
+
         using drawable_node::drawable_node;
         using drawable_node::set_material;
         using drawable_node::set_mesh;

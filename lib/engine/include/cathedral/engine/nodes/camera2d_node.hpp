@@ -9,6 +9,8 @@ namespace cathedral::engine
     class camera2d_node : public internal::camera_node_base<orthographic_camera>
     {
     public:
+        CATHEDRAL_SCENE_OBJECT_DECL(camera2d_node);
+
         using camera_node_base::camera_node_base;
 
         void tick(scene& scene, double deltatime) override;

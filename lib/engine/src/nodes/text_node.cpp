@@ -7,7 +7,7 @@
 
 #include <battery/embed.hpp>
 
-namespace cathedral::engine
+namespace
 {
     struct text_node_buffer_char
     {
@@ -18,6 +18,11 @@ namespace cathedral::engine
         CATHEDRAL_ALIGNED_UNIFORM(float, kerning);
         CATHEDRAL_ALIGNED_UNIFORM(uint32_t, charcode);
     };
+} // namespace
+
+namespace cathedral::engine
+{
+    CATHEDRAL_SCENE_OBJECT_IMPL(text_node);
 
     void text_node::set_text(std::u32string text)
     {

@@ -15,10 +15,9 @@ namespace cathedral::script
         requires(std::is_class_v<T>)
     constexpr void register_annotated_members(TLBClass& state)
     {
-        constexpr auto refl = ^^T;
-        printf("%s", std::format("Registering type members: {}\n", display_string_of(refl)).c_str());
+        printf("%s", std::format("Registering type members: {}\n", display_string_of(^^T)).c_str());
         constexpr auto context = access_context::current();
-        static constexpr auto members = std::define_static_array(members_of(refl, context));
+        static constexpr auto members = std::define_static_array(members_of(^^T, context));
         template for (constexpr auto member : members)
         {
             if constexpr (is_function(member))
