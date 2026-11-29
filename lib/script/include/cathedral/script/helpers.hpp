@@ -13,12 +13,12 @@ namespace cathedral::script
 
     template <typename T, typename TLBClass>
         requires(std::is_class_v<T>)
-    constexpr void register_annotated_members(TLBClass& state)
+    constexpr void register_annotated_members([[maybe_unused]] TLBClass& state)
     {
-        printf("%s", std::format("Registering type members: {}\n", display_string_of(^^T)).c_str());
-        constexpr auto context = access_context::current();
-        static constexpr auto members = std::define_static_array(members_of(^^T, context));
-        template for (constexpr auto member : members)
+        std::println("Registering type members: {}\n", display_string_of(^^T));
+        constexpr auto CONTEXT = access_context::current();
+        static constexpr auto MEMBERS = std::define_static_array(members_of(^^T, CONTEXT));
+        template for (constexpr auto member : MEMBERS)
         {
             if constexpr (is_function(member))
             {

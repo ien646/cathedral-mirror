@@ -4,12 +4,6 @@ add_executable(${TARGET_NAME}
         "src/main.cpp"
 )
 
-set_target_properties(${TARGET_NAME} PROPERTIES
-        CXX_STANDARD 23
-        CXX_STANDARD_REQUIRED ON
-        CXX_EXTENSIONS OFF
-)
-
 target_link_libraries(${TARGET_NAME} PUBLIC
         libien
 

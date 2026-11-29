@@ -279,7 +279,6 @@ namespace cathedral::editor
             _mouse->set_mouse_delta(glm::ivec2(event.motion.xrel, event.motion.yrel));
             break;
         case SDL_EVENT_WINDOW_RESIZED:
-            std::println("Window resized");
             _swapchain->recreate();
             _renderer->recreate_swapchain_dependent_resources();
             recreate_imgui_context();

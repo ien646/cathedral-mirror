@@ -20,6 +20,7 @@ namespace cathedral::editor
     private:
         std::vector<log_line> _lines;
         unordered_set<size_t> _expanded_lines;
+        bool _debug_enabled = true, _info_enabled = true, _warn_enabled = true, _error_enabled = true;
 
         bool _autoscroll = true;
 

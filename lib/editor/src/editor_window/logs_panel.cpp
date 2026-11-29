@@ -11,11 +11,22 @@ namespace cathedral::editor
         collect_logs();
         ImGui::Begin(WINDOW_ID);
         {
+            if (ImGui::GetIO().MouseWheel > 0.0F) // Scroll up
+            {
+                _autoscroll = false;
+            }
             ImGui::Checkbox("Auto scroll to end", &_autoscroll);
             ImGui::SameLine(0, 50);
+            ImGui::Checkbox("Debug", &_debug_enabled);
+            ImGui::SameLine();
+            ImGui::Checkbox("Info", &_info_enabled);
+            ImGui::SameLine();
+            ImGui::Checkbox("Warn", &_warn_enabled);
+            ImGui::SameLine();
+            ImGui::Checkbox("Error", &_error_enabled);
             ImGui::TextDisabled("%s", std::format("Stored log lines: {}", _lines.size()).c_str());
 
-            const auto button_size = ImGui::CalcTextSize("Clear").x + (ImGui::GetStyle().FramePadding.x);
+            const auto button_size = ImGui::CalcTextSize("Clear").x + ImGui::GetStyle().FramePadding.x;
             ImGui::SameLine(ImGui::GetContentRegionAvail().x - button_size);
             if (ImGui::Button("Clear"))
             {
@@ -27,23 +38,45 @@ namespace cathedral::editor
                 size_t index = 0;
                 for (const auto& [level, message] : _lines)
                 {
-                    const ImVec4 color = [level] -> ImVec4 {
+                    CATHEDRAL_DEFER(++index);
+                    const std::optional<ImVec4> color = [this, level] -> std::optional<ImVec4> {
                         switch (level)
                         {
+                        case log_level::DEBUG:
+                            if (_debug_enabled)
+                            {
+                                return colors::TEXT_DEBUG_YELLOW;
+                            }
+                            return {};
                         case log_level::INFO:
-                            return colors::TEXT_INFO_BLUE;
+                            if (_info_enabled)
+                            {
+                                return colors::TEXT_INFO_BLUE;
+                            }
+                            return {};
                         case log_level::WARNING:
-                            return colors::TEXT_WARNING_YELLOW;
+                            if (_warn_enabled)
+                            {
+                                return colors::TEXT_WARNING_YELLOW;
+                            }
+                            return {};
                         case log_level::ERROR:
-                            return colors::TEXT_ERROR_RED;
+                            if (_error_enabled)
+                            {
+                                return colors::TEXT_ERROR_RED;
+                            }
+                            return {};
                         default:
                             CRITICAL_ERROR("Unhandled log level");
                         }
                     }();
 
-                    ImGui::PushStyleColor(ImGuiCol_Text, color);
-                    ImGui::TextWrapped("%s##%zi", message.c_str(), index++);
-                    ImGui::PopStyleColor();
+                    if (color)
+                    {
+                        ImGui::PushStyleColor(ImGuiCol_Text, *color);
+                        ImGui::TextWrapped("[%zi] %s", index, message.c_str());
+                        ImGui::PopStyleColor();
+                    }
                 }
                 if (_autoscroll)
                 {

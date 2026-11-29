@@ -29,14 +29,14 @@ namespace cathedral
     enum class event_bus_execution_mode : uint8_t
     {
         IMMEDIATE,
-        DELAYED
+        QUEUED,
     };
 
     enum class event_bus_clear_flags : uint8_t
     {
-        DELAYED_EVENTS = 1u,
-        SUBSCRIPTIONS = 1u << 1,
-        ALL = DELAYED_EVENTS | SUBSCRIPTIONS
+        DELAYED_EVENTS = 1U << 0U,
+        SUBSCRIPTIONS = 1U << 1U,
+        ALL = DELAYED_EVENTS | SUBSCRIPTIONS,
     };
 
     CATHEDRAL_ENUM_ENABLE_OR_OPERATOR(event_bus_clear_flags);
@@ -75,12 +75,12 @@ namespace cathedral
 
             if constexpr (is_debug_build())
             {
-                log_info(
+                log_debug(
                     std::format(
                         "Event published: [id: {}, type: {}, mode: {}]",
                         static_cast<cathedral::event>(event).id,
                         std::type_index(typeid(T)).name(),
-                        mode == event_bus_execution_mode::IMMEDIATE ? "Immediate" : "Delayed"));
+                        mode == event_bus_execution_mode::IMMEDIATE ? "Immediate" : "Queued"));
             }
         }
 

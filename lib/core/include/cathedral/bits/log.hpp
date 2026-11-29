@@ -2,17 +2,20 @@
 
 #include <cathedral/bits/move.hpp>
 
+#include <format>
+#include <meta>
 #include <mutex>
 #include <string>
 #include <vector>
 
 namespace cathedral
 {
-    enum class log_level
+    enum class log_level : uint8_t
     {
+        DEBUG,
         INFO,
         WARNING,
-        ERROR
+        ERROR,
     };
 
     struct log_line
@@ -24,6 +27,7 @@ namespace cathedral
     class log_database
     {
     public:
+        void log_debug(std::string msg);
         void log_info(std::string msg);
         void log_warning(std::string msg);
         void log_error(std::string msg);
@@ -36,6 +40,11 @@ namespace cathedral
     };
 
     log_database& get_global_log_database();
+
+    inline void log_debug(std::string msg)
+    {
+        get_global_log_database().log_debug(MOVE(msg));
+    }
 
     inline void log_info(std::string msg)
     {
@@ -52,4 +61,18 @@ namespace cathedral
         get_global_log_database().log_error(MOVE(msg));
     }
 
+    template <typename T, size_t MaxLen = 16>
+    std::string ptr_to_hex(const T* ptr)
+    {
+        char buff[MaxLen + 1]{};
+        std::to_chars(buff, buff + MaxLen, reinterpret_cast<uintptr_t>(ptr), 16);
+        return std::format("0x{}", buff);
+    }
+
+    template <typename T, size_t MaxLen = 16>
+    std::string ptr_to_hex_ext(const T* ptr)
+    {
+        constexpr auto name = std::meta::identifier_of(^^T);
+        return std::format("[{}] {}", name, ptr_to_hex(ptr));
+    }
 } // namespace cathedral

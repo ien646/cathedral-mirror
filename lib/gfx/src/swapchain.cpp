@@ -3,9 +3,11 @@
 #include <cathedral/gfx/check.hpp>
 #include <cathedral/gfx/vulkan_context.hpp>
 
+#include <vulkan/vulkan.hpp>
+
 namespace cathedral::gfx
 {
-    swapchain::swapchain(vulkan_context& vkctx, vk::PresentModeKHR initial_present_mode)
+    swapchain::swapchain(vulkan_context& vkctx, const vk::PresentModeKHR initial_present_mode)
         : _vkctx(vkctx)
         , _present_mode(initial_present_mode)
     {
@@ -48,7 +50,12 @@ namespace cathedral::gfx
         }
         _swapchain = swapchain_result.value();
 
-        log_info(std::format("Swapchain recreated with image size: {}x{}", surfsize.x, surfsize.y));
+        log_debug(
+            std::format(
+                "Swapchain '{}' recreated with image size: {}x{}",
+                ptr_to_hex_ext(_swapchain.swapchain),
+                surfsize.x,
+                surfsize.y));
     }
 
     void swapchain::init_swapchain_images()
@@ -58,6 +65,12 @@ namespace cathedral::gfx
         auto images = _swapchain.get_images();
         CRITICAL_CHECK(images.has_value(), "Invalid swapchain images");
         std::ranges::copy(images.value(), std::back_inserter(_swapchain_images));
+
+        log_debug(std::format("Initialized swapchain images (count: {}):", _swapchain_images.size()));
+        for (const auto& image : _swapchain_images)
+        {
+            log_debug(std::format(" >> {}", ptr_to_hex_ext(static_cast<VkImage>(image))));
+        }
     }
 
     void swapchain::init_swapchain_imageviews()
@@ -67,11 +80,17 @@ namespace cathedral::gfx
         auto imageviews = _swapchain.get_image_views();
         CRITICAL_CHECK(imageviews.has_value(), "Invalid swapchain imageviews");
         std::ranges::copy(imageviews.value(), std::back_inserter(_swapchain_imageviews));
+
+        log_debug(std::format("Initialized swapchain imageviews (count: {}):", _swapchain_imageviews.size()));
+        for (const auto& imageview : _swapchain_imageviews)
+        {
+            log_debug(std::format(" >> {}", ptr_to_hex_ext(static_cast<VkImageView>(imageview))));
+        }
     }
 
     void swapchain::recreate()
     {
-        log_info("Recreating swapchain");
+        log_debug("Recreating swapchain");
         CATHEDRAL_VK_RESULT_CHECKED(_vkctx.device().waitIdle());
         init_swapchain();
         init_swapchain_images();
@@ -176,5 +195,6 @@ namespace cathedral::gfx
     {
         _present_mode = mode;
         _needs_recreate = true;
+        log_debug(std::format("Present mode set to: {}", magic_enum::enum_name(_present_mode)));
     }
 } // namespace cathedral::gfx
