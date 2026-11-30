@@ -9,8 +9,6 @@
 #include <ien/io_utils.hpp>
 #include <ien/serialization.hpp>
 
-#include <magic_enum.hpp>
-
 namespace cathedral::project
 {
     CATHEDRAL_ASSET_SUBCLASS_IMPL(texture_asset);
@@ -86,8 +84,8 @@ namespace cathedral::project
     }
 
     uint32_t texture_asset::get_closest_sized_mip_index(
-        uint32_t width,
-        uint32_t height,
+        const uint32_t width,
+        const uint32_t height,
         const std::vector<glm::uvec2>& mip_sizes)
     {
         if (mip_sizes.size() == 1)

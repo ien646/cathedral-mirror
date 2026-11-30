@@ -75,7 +75,5 @@ if (CATHEDRAL_PCH)
 
             <imgui.h>
             <imgui_internal.h>
-
-            <magic_enum.hpp>
     )
 endif ()

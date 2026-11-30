@@ -12,14 +12,14 @@ namespace cathedral::gfx
         UNDEFINED,
         UNIFORM,
         STORAGE,
-        SAMPLER
+        SAMPLER,
     };
 
     enum class shader_type : uint8_t
     {
         UNDEFINED,
         VERTEX,
-        FRAGMENT
+        FRAGMENT,
     };
 
     enum class vertex_data_type : uint8_t
@@ -28,7 +28,7 @@ namespace cathedral::gfx
         FLOAT,
         VEC2F,
         VEC3F,
-        VEC4F
+        VEC4F,
     };
 
     struct vertex_input_attribute

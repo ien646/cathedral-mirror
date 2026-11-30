@@ -125,7 +125,7 @@ namespace cathedral::editor
                 ImGui::Text("      Name: %s", asset->name().c_str());
                 ImGui::Text("Dimensions: %u x %u", asset->width(), asset->height());
                 ImGui::Text("      Size: %.1fMB", texture_mb);
-                ImGui::Text("    Format: %s", std::string{ magic_enum::enum_name(asset->format()) }.c_str());
+                ImGui::Text("    Format: %s", std::string{ enum_name(asset->format()) }.c_str());
             }
         }
         ImGui::End(); // Properties

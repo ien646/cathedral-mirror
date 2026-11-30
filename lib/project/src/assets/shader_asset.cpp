@@ -5,8 +5,6 @@
 #include <ien/fs_utils.hpp>
 #include <ien/io_utils.hpp>
 
-#include <magic_enum.hpp>
-
 namespace cathedral::project
 {
     CATHEDRAL_ASSET_SUBCLASS_IMPL(shader_asset);

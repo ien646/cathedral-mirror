@@ -2,8 +2,6 @@
 
 #include <backends/imgui_impl_vulkan.h>
 
-#include <magic_enum.hpp>
-
 namespace cathedral::editor
 {
     texture_widget::texture_widget(std::shared_ptr<engine::texture> texture)
@@ -37,7 +35,7 @@ namespace cathedral::editor
         ImGui::PushStyleVarY(ImGuiStyleVar_ItemSpacing, 1.0F);
         ImGui::BeginGroup();
         ImGui::Text("      Name: %s", _texture->name().c_str());
-        ImGui::Text("    Format: %s", std::string{ magic_enum::enum_name(_texture->image().format()) }.c_str());
+        ImGui::Text("    Format: %s", std::string{ enum_name(_texture->image().format()) }.c_str());
         ImGui::Text("      Size: %.3fMB", tex_size);
         ImGui::Text("Dimensions: %u x %u", _texture->image().width(), _texture->image().height());
         ImGui::EndGroup();

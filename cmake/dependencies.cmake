@@ -59,13 +59,6 @@ if (happly_ADDED)
 endif ()
 
 CPMAddPackage(
-        NAME icecream-cpp
-        GIT_REPOSITORY https://github.com/renatoGarcia/icecream-cpp
-        GIT_TAG v1.0.0
-        SYSTEM ON
-)
-
-CPMAddPackage(
         NAME libien
         GIT_REPOSITORY "https://github.com/ien646/libien"
         GIT_TAG "master"
@@ -95,13 +88,6 @@ CPMAddPackage(
         NAME luabridge3
         GIT_REPOSITORY https://github.com/kunitoki/LuaBridge3
         GIT_TAG 64b3ec3d265578c742abd5d3939b133353952718
-        SYSTEM ON
-)
-
-CPMAddPackage(
-        NAME magic_enum
-        GITHUB_REPOSITORY Neargye/magic_enum
-        GIT_TAG v0.9.6
         SYSTEM ON
 )
 

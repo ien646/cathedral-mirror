@@ -11,8 +11,6 @@ target_link_libraries(${TARGET_NAME} PUBLIC
         glm::glm
         libien::libien
         lz4
-        magic_enum
-        icecream-cpp
         Boost::regex
         Boost::preprocessor
         Boost::unordered

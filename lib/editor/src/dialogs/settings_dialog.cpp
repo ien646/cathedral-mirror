@@ -143,7 +143,7 @@ namespace cathedral::editor
                 ImGui::SeparatorText("Editor settings");
                 if (ImGui::BeginTable("##editor_table", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable))
                 {
-                    for (const auto& v : magic_enum::enum_values<editor_setting>())
+                    for (const auto& v : enum_values<editor_setting>())
                     {
                         if (auto filtered_value = editor_setting_filter(v))
                         {
@@ -163,7 +163,7 @@ namespace cathedral::editor
                 ImGui::SeparatorText("Engine settings");
                 if (ImGui::BeginTable("##engine_table", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable))
                 {
-                    for (const auto& v : magic_enum::enum_values<engine::engine_setting>())
+                    for (const auto& v : enum_values<engine::engine_setting>())
                     {
                         if (auto filtered_value = engine_setting_filter(v))
                         {

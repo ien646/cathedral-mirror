@@ -6,8 +6,6 @@
 
 #include <ien/io_utils.hpp>
 
-#include <magic_enum.hpp>
-
 #include <fstream>
 
 #define CATHEDRAL_ASSET_SUBCLASS_DECL                                                                                       \
@@ -50,7 +48,7 @@
         template <typename Archive>                                                                                         \
         std::string CEREAL_SAVE_MINIMAL_FUNCTION_NAME([[maybe_unused]] const Archive& ar, const in_class& binding)          \
         {                                                                                                                   \
-            return std::string{ magic_enum::enum_name(binding) };                                                           \
+            return std::string{ cathedral::enum_name(binding) };                                                            \
         }                                                                                                                   \
                                                                                                                             \
         template <typename Archive>                                                                                         \
@@ -59,7 +57,7 @@
             in_class& binding,                                                                                              \
             const std::string& value)                                                                                       \
         {                                                                                                                   \
-            const auto opt = magic_enum::enum_cast<in_class>(value);                                                        \
+            const auto opt = cathedral::enum_value<in_class>(value);                                                        \
             CRITICAL_CHECK(opt.has_value(), "Invalid enum value");                                                          \
             binding = *opt;                                                                                                 \
         }                                                                                                                   \

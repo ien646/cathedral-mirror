@@ -2,8 +2,6 @@
 
 #include <cathedral/engine/scene.hpp>
 
-#include <icecream.hpp>
-
 namespace cathedral::engine
 {
     CATHEDRAL_SCENE_OBJECT_IMPL(camera3d_node);

@@ -6,8 +6,6 @@
 
 #include <ien/image/resize_filter.hpp>
 
-#include <magic_enum.hpp>
-
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
 
@@ -39,7 +37,7 @@ namespace cathedral::editor
 
             if (ImGui::BeginCombo("Format", CATHEDRAL_ENUM_TO_CSTR(_texture_format)))
             {
-                for (const auto& [value, name] : magic_enum::enum_entries<engine::texture_format>())
+                for (const auto& [value, name] : enum_entries<engine::texture_format>())
                 {
                     if (ImGui::Selectable(std::string{ name }.c_str()))
                     {
@@ -56,7 +54,7 @@ namespace cathedral::editor
 
             if (ImGui::BeginCombo("Mip generation filter", CATHEDRAL_ENUM_TO_CSTR(_mipgen_filter)))
             {
-                for (const auto& [value, name] : magic_enum::enum_entries<ien::resize_filter>())
+                for (const auto& [value, name] : enum_entries<ien::resize_filter>())
                 {
                     if (ImGui::Selectable(std::string{ name }.c_str()))
                     {

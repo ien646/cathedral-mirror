@@ -33,7 +33,7 @@ namespace cathedral
         case TEXTURE_MANAGER_SETUP_COMPLETE:
             return BOOLEAN;
         default:
-            CRITICAL_ERROR(std::format("Undedined type for setting '{}'", magic_enum::enum_name(e)));
+            CRITICAL_ERROR(std::format("Undedined type for setting '{}'", enum_name(e)));
         }
     }
 
@@ -42,7 +42,7 @@ namespace cathedral
     {
         CRITICAL_CHECK(
             default_values.contains(e),
-            std::format("Undefined default value for setting '{}'", magic_enum::enum_name(e)));
+            std::format("Undefined default value for setting '{}'", enum_name(e)));
         return default_values.at(e);
     }
 } // namespace cathedral

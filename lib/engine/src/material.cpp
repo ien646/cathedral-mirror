@@ -382,7 +382,7 @@ namespace cathedral::engine
         {
             if (!_mat_var_offsets.contains(var_name))
             {
-                log_error(std::format("Material variable '{}' not found on material '{}'", var_name, _args.name));
+                log_error("Material variable '{}' not found on material '{}'", var_name, _args.name);
                 return;
             }
             _args.material_uniform_bindings[var_name] = binding.value();
@@ -401,7 +401,7 @@ namespace cathedral::engine
         {
             if (!_node_var_offsets.contains(var_name))
             {
-                log_error(std::format("Node variable '{}' not found on material '{}'", var_name, _args.name));
+                log_error("Node variable '{}' not found on material '{}'", var_name, _args.name);
                 return;
             }
             _args.node_uniform_bindings[var_name] = binding.value();
@@ -474,7 +474,7 @@ namespace cathedral::engine
         {
             return _mat_var_offsets[var_name];
         }
-        log_error(std::format("Material variable '{}' not found", var_name));
+        log_error("Material variable '{}' not found", var_name);
         return {};
     }
 
@@ -484,7 +484,7 @@ namespace cathedral::engine
         {
             return _node_var_offsets[var_name];
         }
-        log_error(std::format("Node variable '{}' not found", var_name));
+        log_error("Node variable '{}' not found", var_name);
         return {};
     }
 
@@ -498,7 +498,7 @@ namespace cathedral::engine
                 return i;
             }
         }
-        log_error(std::format("Material buffer '{}' not found", name));
+        log_error("Material buffer '{}' not found", name);
         return {};
     }
 
@@ -512,7 +512,7 @@ namespace cathedral::engine
                 return i;
             }
         }
-        log_error(std::format("Node buffer '{}' not found", name));
+        log_error("Node buffer '{}' not found", name);
         return {};
     }
 
@@ -526,7 +526,7 @@ namespace cathedral::engine
                 return i;
             }
         }
-        log_error(std::format("Material texture '{}' not found", name));
+        log_error("Material texture '{}' not found", name);
         return {};
     }
 
@@ -540,7 +540,7 @@ namespace cathedral::engine
                 return i;
             }
         }
-        log_error(std::format("Material texture '{}' not found", name));
+        log_error("Material texture '{}' not found", name);
         return {};
     }
 

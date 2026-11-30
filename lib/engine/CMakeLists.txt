@@ -40,7 +40,5 @@ if (CATHEDRAL_PCH)
             <string>
             <variant>
             <vector>
-
-            <magic_enum.hpp>
     )
 endif ()

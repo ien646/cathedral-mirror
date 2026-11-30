@@ -302,7 +302,7 @@ namespace cathedral::engine
 
         if (!binding_index.has_value())
         {
-            log_error(std::format("Unable to find binding index for text node buffer with name '{}'", binding_name));
+            log_error("Unable to find binding index for text node buffer with name '{}'", binding_name);
             return;
         }
 

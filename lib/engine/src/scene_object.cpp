@@ -121,7 +121,7 @@ namespace cathedral::engine
         });
         if (it == _children.end())
         {
-            log_error(std::format("Attempt to orphan non existent child '{}'", static_cast<const void*>(node)));
+            log_error("Attempt to orphan non existent child '{}'", static_cast<const void*>(node));
         }
         std::unique_ptr<scene_object> result(it->release());
         result->_parent = nullptr;
@@ -134,7 +134,7 @@ namespace cathedral::engine
         const auto it = std::ranges::find_if(_children, [&name](auto& child) { return child->name() == name; });
         if (it == _children.end())
         {
-            log_error(std::format("Attempt to orphan non existent child '{}'", name));
+            log_error("Attempt to orphan non existent child '{}'", name);
             return {};
         }
         std::unique_ptr<scene_object> result(it->release());

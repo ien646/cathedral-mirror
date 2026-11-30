@@ -273,26 +273,26 @@ namespace cathedral::editor
         ImGui::Text("%s", var.name.c_str());
 
         ImGui::TableNextColumn();
-        ImGui::Text("%s", std::string{ magic_enum::enum_name(var.type) }.c_str());
+        ImGui::Text("%s", std::string{ enum_name(var.type) }.c_str());
 
         std::vector<std::string> binding_names = { "None" };
 
-        binding_names.append_range(
-            magic_enum::enum_names<shader_binding_type>()
-            | std::views::transform([](const std::string_view sv) { return std::string{ sv }; }));
+        binding_names.append_range(enum_names<shader_binding_type>() | std::views::transform([](const std::string_view sv) {
+                                       return std::string{ sv };
+                                   }));
 
         std::string current_binding;
         if constexpr (Material)
         {
             current_binding = !asset->material_variable_bindings().contains(var.name)
                                   ? "None"
-                                  : std::string{ magic_enum::enum_name(asset->material_variable_bindings().at(var.name)) };
+                                  : std::string{ enum_name(asset->material_variable_bindings().at(var.name)) };
         }
         else
         {
             current_binding = !asset->node_variable_bindings().contains(var.name)
                                   ? "None"
-                                  : std::string{ magic_enum::enum_name(asset->node_variable_bindings().at(var.name)) };
+                                  : std::string{ enum_name(asset->node_variable_bindings().at(var.name)) };
         }
 
         ImGui::TableNextColumn();
@@ -305,7 +305,7 @@ namespace cathedral::editor
                 if (ImGui::Selectable(name.c_str()))
                 {
                     material_modified = true;
-                    const auto value = magic_enum::enum_cast<shader_binding_type>(name);
+                    const auto value = enum_value<shader_binding_type>(name);
                     if constexpr (Material)
                     {
                         asset->set_material_uniform_binding(var.name, value);
@@ -399,21 +399,20 @@ namespace cathedral::editor
         std::vector<std::string> binding_names = { "None" };
 
         binding_names.append_range(
-            magic_enum::enum_names<binding_type>()
-            | std::views::transform([](const std::string_view sv) { return std::string{ sv }; }));
+            enum_names<binding_type>() | std::views::transform([](const std::string_view sv) { return std::string{ sv }; }));
 
         std::string current_binding;
         if constexpr (Material)
         {
             current_binding = !asset->material_texture_bindings().contains(name)
                                   ? "None"
-                                  : std::string{ magic_enum::enum_name(asset->material_texture_bindings().at(name)) };
+                                  : std::string{ enum_name(asset->material_texture_bindings().at(name)) };
         }
         else
         {
             current_binding = !asset->node_texture_bindings().contains(name)
                                   ? "None"
-                                  : std::string{ magic_enum::enum_name(asset->node_texture_bindings().at(name)) };
+                                  : std::string{ enum_name(asset->node_texture_bindings().at(name)) };
         }
 
         ImGui::TableNextColumn();
@@ -426,7 +425,7 @@ namespace cathedral::editor
                 if (ImGui::Selectable(bname.c_str()))
                 {
                     material_modified = true;
-                    const auto value = magic_enum::enum_cast<binding_type>(bname);
+                    const auto value = enum_value<binding_type>(bname);
                     if constexpr (Material)
                     {
                         asset->set_material_texture_binding(name, value);
@@ -518,21 +517,20 @@ namespace cathedral::editor
         std::vector<std::string> binding_names = { "None" };
 
         binding_names.append_range(
-            magic_enum::enum_names<binding_type>()
-            | std::views::transform([](const std::string_view sv) { return std::string{ sv }; }));
+            enum_names<binding_type>() | std::views::transform([](const std::string_view sv) { return std::string{ sv }; }));
 
         std::string current_binding;
         if constexpr (Material)
         {
             current_binding = !asset->material_buffer_bindings().contains(buffer_name)
                                   ? "None"
-                                  : std::string{ magic_enum::enum_name(asset->material_buffer_bindings().at(buffer_name)) };
+                                  : std::string{ enum_name(asset->material_buffer_bindings().at(buffer_name)) };
         }
         else
         {
             current_binding = !asset->node_buffer_bindings().contains(buffer_name)
                                   ? "None"
-                                  : std::string{ magic_enum::enum_name(asset->node_buffer_bindings().at(buffer_name)) };
+                                  : std::string{ enum_name(asset->node_buffer_bindings().at(buffer_name)) };
         }
 
         ImGui::TableNextColumn();
@@ -545,7 +543,7 @@ namespace cathedral::editor
                 if (ImGui::Selectable(bname.c_str()))
                 {
                     material_modified = true;
-                    const auto value = magic_enum::enum_cast<binding_type>(bname);
+                    const auto value = enum_value<binding_type>(bname);
                     if constexpr (Material)
                     {
                         asset->set_material_buffer_binding(buffer_name, value);

@@ -9,8 +9,6 @@
 #include <ien/initializers.hpp>
 #include <ien/math_utils.hpp>
 
-#include <magic_enum.hpp>
-
 #include <ranges>
 #include <utility>
 
@@ -522,7 +520,7 @@ namespace cathedral::engine
             recreate_swapchain_dependent_resources();
             break;
         default:
-            CRITICAL_ERROR(std::format("Unhandled present result: {}", magic_enum::enum_name(present_result)));
+            CRITICAL_ERROR(std::format("Unhandled present result: {}", enum_name(present_result)));
         }
     }
 
@@ -680,7 +678,7 @@ namespace cathedral::engine
         const auto upload_queue_size = _args.engine_settings->get(engine_setting::UPLOAD_QUEUE_SIZE_MB);
         _upload_queue =
             std::make_unique<upload_queue>(vkctx(), static_cast<uint32_t>(upload_queue_size.as_int()) * 1'000'000);
-        log_info(std::format("Initialized upload queue with {}MB of space", upload_queue_size.as_int()));
+        log_info("Initialized upload queue with {}MB of space", upload_queue_size.as_int());
     }
 
     void renderer::init_semaphores()

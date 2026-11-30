@@ -55,7 +55,7 @@ namespace cathedral::script
 
             if (result.error())
             {
-                log_error(std::format("{}: {}", *ctx->name, result.error_cstr()));
+                log_error("{}: {}", *ctx->name, result.error_cstr());
                 log_error(err);
             }
         }

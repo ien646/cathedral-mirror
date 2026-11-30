@@ -184,7 +184,7 @@ namespace cathedral
             }
             else
             {
-                log_error(std::format("Attempt to unsubscribe non existing handle '{}' for setting id '{}'", handle, key));
+                log_error("Attempt to unsubscribe non existing handle '{}' for setting id '{}'", handle, key);
             }
         }
     };

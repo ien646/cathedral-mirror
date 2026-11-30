@@ -10,8 +10,6 @@
 #include <backends/imgui_impl_sdl3.h>
 #include <backends/imgui_impl_vulkan.h>
 
-#include <magic_enum.hpp>
-
 #include <battery/embed.hpp>
 
 #include <print>
@@ -197,7 +195,7 @@ namespace cathedral::editor
         vk_init_info.CheckVkResultFn = [](const VkResult result) {
             CRITICAL_CHECK(
                 result == VkResult::VK_SUCCESS,
-                std::format("imgui vulkan result check failure! -> ", magic_enum::enum_name(result)));
+                std::format("imgui vulkan result check failure! -> ", enum_name(result)));
         };
         vk_init_info.DescriptorPool = _vkctx->descriptor_pool();
         vk_init_info.Device = _vkctx->device();

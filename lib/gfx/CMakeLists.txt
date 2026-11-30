@@ -68,7 +68,5 @@ if (CATHEDRAL_PCH)
             <ranges>
             <string>
             <vector>
-
-            <magic_enum.hpp>
     )
 endif ()

@@ -43,4 +43,24 @@ namespace cathedral
     {
         return logdb;
     }
+
+    void log_debug(std::string msg)
+    {
+        get_global_log_database().log_debug(MOVE(msg));
+    }
+
+    void log_info(std::string msg)
+    {
+        get_global_log_database().log_info(MOVE(msg));
+    }
+
+    void log_warning(std::string msg)
+    {
+        get_global_log_database().log_warning(MOVE(msg));
+    }
+
+    void log_error(std::string msg)
+    {
+        get_global_log_database().log_error(MOVE(msg));
+    }
 } // namespace cathedral

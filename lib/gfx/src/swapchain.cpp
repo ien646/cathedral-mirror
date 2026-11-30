@@ -69,7 +69,7 @@ namespace cathedral::gfx
         log_debug(std::format("Initialized swapchain images (count: {}):", _swapchain_images.size()));
         for (const auto& image : _swapchain_images)
         {
-            log_debug(std::format(" >> {}", ptr_to_hex_ext(static_cast<VkImage>(image))));
+            log_debug(" >> {}", ptr_to_hex_ext(static_cast<VkImage>(image)));
         }
     }
 
@@ -81,10 +81,10 @@ namespace cathedral::gfx
         CRITICAL_CHECK(imageviews.has_value(), "Invalid swapchain imageviews");
         std::ranges::copy(imageviews.value(), std::back_inserter(_swapchain_imageviews));
 
-        log_debug(std::format("Initialized swapchain imageviews (count: {}):", _swapchain_imageviews.size()));
+        log_debug("Initialized swapchain imageviews (count: {}):", _swapchain_imageviews.size());
         for (const auto& imageview : _swapchain_imageviews)
         {
-            log_debug(std::format(" >> {}", ptr_to_hex_ext(static_cast<VkImageView>(imageview))));
+            log_debug(" >> {}", ptr_to_hex_ext(static_cast<VkImageView>(imageview)));
         }
     }
 
@@ -195,6 +195,6 @@ namespace cathedral::gfx
     {
         _present_mode = mode;
         _needs_recreate = true;
-        log_debug(std::format("Present mode set to: {}", magic_enum::enum_name(_present_mode)));
+        log_debug("Present mode set to: {}", enum_name(_present_mode));
     }
 } // namespace cathedral::gfx

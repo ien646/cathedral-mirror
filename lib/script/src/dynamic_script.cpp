@@ -113,7 +113,7 @@ namespace cathedral::script
 
             if (lua_pcall(state, 0, 0, 0) != LUA_OK)
             {
-                log_error(std::format("Failure running lua script: {}", lua_tostring(state, -1)));
+                log_error("Failure running lua script: {}", lua_tostring(state, -1));
                 lua_pop(state, 1);
                 _init = {};
                 _tick = {};

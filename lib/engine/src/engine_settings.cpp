@@ -30,7 +30,7 @@ namespace cathedral
         case MSAA_SAMPLE_SHADING:
             return setting_type::BOOLEAN;
         default:
-            CRITICAL_ERROR(std::format("Unhandled engine setting: {}", magic_enum::enum_name(e)));
+            CRITICAL_ERROR(std::format("Unhandled engine setting: {}", enum_name(e)));
         }
     }
 
@@ -41,7 +41,7 @@ namespace cathedral
         {
             return default_settings.at(e);
         }
-        log_warning(std::format("Attempt to get undefined default engine setting '{}'", magic_enum::enum_name(e)));
+        log_warning(std::format("Attempt to get undefined default engine setting '{}'", enum_name(e)));
         return {};
     }
 } // namespace cathedral
