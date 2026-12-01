@@ -9,13 +9,13 @@ namespace
 {
     using namespace cathedral;
 
-    template <bool Deltatime, typename... TArgs>
-    void node_call(
+    template <bool Deltatime>
+    void scene_object_call(
         luabridge::LuaRef& func,
         engine::scene_object* obj,
         engine::scene& scene,
         const std::string& name,
-        double deltatime)
+        const double deltatime)
     {
         script::dyncall_context ctx;
         ctx.lua_func = &func;
@@ -49,7 +49,7 @@ namespace cathedral::script
         {
             if (!_initialized)
             {
-                node_call<false>(*_init, node, scene, _name, 0.0);
+                scene_object_call<false>(*_init, node, scene, _name, 0.0);
                 _initialized = true;
             }
         }
@@ -59,7 +59,7 @@ namespace cathedral::script
     {
         if (_tick.has_value())
         {
-            node_call<true>(*_tick, node, scene, _name, deltatime);
+            scene_object_call<true>(*_tick, node, scene, _name, deltatime);
         }
         _state.collect_garbage();
     }
@@ -68,7 +68,7 @@ namespace cathedral::script
     {
         if (_editor_tick.has_value())
         {
-            node_call<true>(*_editor_tick, node, scene, _name, deltatime);
+            scene_object_call<true>(*_editor_tick, node, scene, _name, deltatime);
         }
         _state.collect_garbage();
     }
@@ -77,7 +77,7 @@ namespace cathedral::script
     {
         if (_teardown.has_value())
         {
-            node_call<false>(*_teardown, node, scene, _name, 0.0);
+            scene_object_call<false>(*_teardown, node, scene, _name, 0.0);
         }
     }
 
