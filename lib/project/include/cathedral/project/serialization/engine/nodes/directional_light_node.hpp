@@ -29,6 +29,3 @@ namespace cereal
         node.set_color(pl_data.color);
     }
 } // namespace cereal
-
-CEREAL_REGISTER_TYPE(cathedral::engine::directional_light_node);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(cathedral::engine::node, cathedral::engine::directional_light_node);

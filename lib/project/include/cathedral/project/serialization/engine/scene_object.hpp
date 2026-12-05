@@ -57,5 +57,3 @@ namespace cereal
         object.set_children(cathedral::MOVE(children));
     }
 } // namespace cereal
-
-CEREAL_REGISTER_TYPE(cathedral::engine::scene_object);

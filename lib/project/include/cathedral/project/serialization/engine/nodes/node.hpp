@@ -25,6 +25,3 @@ namespace cereal
         node.set_local_transform(transform);
     }
 } // namespace cereal
-
-CEREAL_REGISTER_TYPE(cathedral::engine::node);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(cathedral::engine::scene_object, cathedral::engine::node);

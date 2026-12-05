@@ -49,6 +49,3 @@ namespace cereal
         node.set_raw_uniform_data(cathedral::MOVE(raw_uniform_data));
     }
 } // namespace cereal
-
-CEREAL_REGISTER_TYPE(cathedral::engine::mesh3d_node);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(cathedral::engine::node, cathedral::engine::mesh3d_node);

@@ -28,6 +28,3 @@ namespace cereal
         node.camera() = camera;
     }
 } // namespace cereal
-
-CEREAL_REGISTER_TYPE(cathedral::engine::camera2d_node);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(cathedral::engine::node, cathedral::engine::camera2d_node);

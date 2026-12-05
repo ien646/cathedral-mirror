@@ -30,6 +30,3 @@ namespace cereal
         node.set_falloff_coefficient(pl_data.falloff_coefficient);
     }
 } // namespace cereal
-
-CEREAL_REGISTER_TYPE(cathedral::engine::point_light_node);
-CEREAL_REGISTER_POLYMORPHIC_RELATION(cathedral::engine::scene_object, cathedral::engine::point_light_node);
