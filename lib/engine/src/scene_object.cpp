@@ -120,6 +120,7 @@ namespace cathedral::engine
     scene_object_id scene_object::create_child_node(const std::string& name, const node_type type)
     {
         auto snode = construct_node(type);
+        snode->set_scene(_scene);
         snode->set_name(name);
 
         const scene_object_id result = snode->id();
@@ -268,6 +269,7 @@ namespace cathedral::engine
     void scene_object::unsafe_add_child_node(std::unique_ptr<scene_object>&& child)
     {
         _children_ids.emplace(child->id());
+        _scene->object_repository().insert(MOVE(child));
     }
 
     void scene_object::unsafe_set_id(const scene_object_id id)

@@ -61,6 +61,7 @@ namespace cathedral::engine
         T* create_child_node(std::string name)
         {
             auto node = construct_node<T>(MOVE(name), _id, true);
+            node->set_scene(_scene);
             T* result = node.get();
             unsafe_add_child_node(MOVE(node));
             return result;

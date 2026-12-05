@@ -197,6 +197,8 @@ layout(set = 0, binding = 0) uniform _scene_uniform_data_ {{
     {
         auto obj = construct_node(type);
         obj->set_name(name);
+        obj->set_scene(this);
+
         const auto result = obj->id();
         _object_repository->insert(move(obj));
         _root_object_ids.emplace(result);

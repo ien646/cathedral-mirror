@@ -90,7 +90,7 @@ namespace cathedral::editor
 
         const bool rename = _rename_mode && _selected_objects.size() == 1 && _selected_objects.contains(&node);
 
-        const std::string id = rename ? "##" + node.name() : node.name();
+        const std::string id = (rename ? "##" + node.name() : node.name()) + "_" + std::to_string(node.id());
 
         ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_DrawLinesFull
                                    | ImGuiTreeNodeFlags_OpenOnDoubleClick
@@ -172,6 +172,7 @@ namespace cathedral::editor
                 if (child == nullptr)
                 {
                     node.remove_child(child_id);
+                    return;
                 }
                 draw_node(scene, *child);
             }
@@ -401,6 +402,8 @@ namespace cathedral::editor
 
         if (created_node != nullptr)
         {
+            created_node->set_scene(_last_scene);
+
             _selected_objects.clear();
             _selected_objects.insert(created_node);
 

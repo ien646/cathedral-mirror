@@ -114,6 +114,8 @@ namespace cathedral::engine
         T* add_root_object(std::string name)
         {
             auto node = construct_node<T>(MOVE(name), SCENE_OBJECT_NONE_ID, true);
+            node->set_scene(this);
+
             T* result = node.get();
             add_root_object(MOVE(node));
             return result;
