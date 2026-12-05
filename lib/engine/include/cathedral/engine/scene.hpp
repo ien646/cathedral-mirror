@@ -6,13 +6,15 @@
 #include <cathedral/engine/lights.hpp>
 #include <cathedral/engine/material.hpp>
 #include <cathedral/engine/mesh_buffer_storage.hpp>
-#include <cathedral/engine/nodes/camera3d_node.hpp>
+#include <cathedral/engine/node_type.hpp>
 #include <cathedral/engine/renderer.hpp>
-#include <cathedral/engine/scene_object.hpp>
+#include <cathedral/engine/scene_object_id.hpp>
+#include <cathedral/engine/script.hpp>
 #include <cathedral/gfx/aligned_uniform.hpp>
 #include <cathedral/gfx/pipeline.hpp>
 
 #include <chrono>
+#include <flat_set>
 
 #ifndef CATHEDRAL_SCENE_MAX_DIRECTIONAL_LIGHTS
     #define CATHEDRAL_SCENE_MAX_DIRECTIONAL_LIGHTS 4
@@ -30,8 +32,14 @@
     #error "At least on point light is required"
 #endif
 
+FORWARD_CLASS(cathedral::engine, scene_object);
+FORWARD_CLASS(cathedral::engine, scene_object_repository);
+
 namespace cathedral::engine
 {
+    template <typename T>
+    std::unique_ptr<T> construct_node(std::string name, scene_object_id parent, bool enabled);
+
     struct scene_uniform_data
     {
         // clang-format off
@@ -98,35 +106,33 @@ namespace cathedral::engine
 
         void tick(const std::function<void(double deltatime)>&);
 
-        EXPORT_SCRIPT scene_object* add_root_node(const std::string& name, node_type type);
+        EXPORT_SCRIPT void add_root_object(scene_object_id id);
+
+        EXPORT_SCRIPT scene_object_id add_root_object(const std::string& name, node_type type);
 
         template <typename T>
-        T* add_root_node(std::string name)
+        T* add_root_object(std::string name)
         {
-            auto node = construct_node<T>(MOVE(name), nullptr, true);
+            auto node = construct_node<T>(MOVE(name), SCENE_OBJECT_NONE_ID, true);
             T* result = node.get();
-            _root_nodes.push_back(MOVE(node));
+            add_root_object(MOVE(node));
             return result;
         }
 
-        scene_object* add_root_node(std::unique_ptr<scene_object>&& node);
+        EXPORT_SCRIPT scene_object_id find_object(const std::string& name);
 
-        EXPORT_SCRIPT scene_object* get_node(const std::string& name);
-
-        EXPORT_SCRIPT void remove_node(const std::string& name);
-
-        std::unique_ptr<scene_object> detach_node(const std::string& name);
+        EXPORT_SCRIPT void remove_root_object(const std::string& name);
 
         EXPORT_SCRIPT bool contains_node(const std::string& name) const;
 
         template <typename T>
             requires(std::is_base_of_v<scene_object, T>)
-        T* get_node(const std::string& name)
+        T* find_object(const std::string& name)
         {
-            return dynamic_cast<T*>(get_node(name));
+            return dynamic_cast<T*>(find_object(name));
         }
 
-        const std::vector<std::unique_ptr<scene_object>>& root_nodes() const;
+        const std::flat_set<scene_object_id>& root_nodes() const;
 
         void update_uniform(const std::function<void(scene_uniform_data&)>& func);
 
@@ -140,7 +146,7 @@ namespace cathedral::engine
         std::shared_ptr<script> load_script(const std::string& name);
         std::shared_ptr<font> load_font(const std::string& name);
 
-        void load_nodes(std::vector<std::unique_ptr<scene_object>>&& root_nodes);
+        void load_objects(std::vector<std::unique_ptr<scene_object>>&& root_objects);
 
         void set_frame_point_light(const point_light_data& data);
 
@@ -163,18 +169,20 @@ namespace cathedral::engine
 
         EXPORT_SCRIPT auto get_mouse_input_interface() const { return _mouse_input; }
 
-        EXPORT_SCRIPT void set_main_camera_3d_node(camera3d_node* node);
-        EXPORT_SCRIPT camera3d_node* main_camera_3d_node() const;
+        EXPORT_SCRIPT void set_main_camera_3d(scene_object_id node);
+        EXPORT_SCRIPT scene_object_id main_camera_3d() const;
 
         void draw_debug_line(std::vector<debug::line_vertex> vertices, double lifetime_seconds) const;
 
-        const std::vector<std::unique_ptr<scene_object>>& get_node_siblings(const scene_object* node) const;
-        EXPORT_SCRIPT const scene_object* get_node_sibling(const scene_object* node, const std::string& name) const;
+        std::span<const scene_object_id> get_object_siblings(scene_object_id id) const;
+        EXPORT_SCRIPT scene_object_id get_object_sibling(scene_object_id id, const std::string& name) const;
 
-        EXPORT_SCRIPT void reparent_node(const scene_object* node, scene_object* parent);
+        EXPORT_SCRIPT void reparent_object(scene_object_id obj_id, scene_object_id parent_id);
 
         void increase_node_count(uint32_t count = 1);
         uint32_t last_frame_node_count() const;
+
+        scene_object_repository& object_repository() const;
 
     private:
         scene_args _args;
@@ -189,12 +197,13 @@ namespace cathedral::engine
         bool _in_editor = false;
         double _last_deltatime = 0;
 
-        std::vector<std::unique_ptr<scene_object>> _root_nodes;
+        std::unique_ptr<scene_object_repository> _object_repository;
+        std::flat_set<scene_object_id> _root_object_ids;
 
         std::shared_ptr<keyboard_input_interface> _keyboard_input = nullptr;
         std::shared_ptr<mouse_input_interface> _mouse_input = nullptr;
 
-        camera3d_node* _main_camera_3d = nullptr;
+        scene_object_id _main_camera_3d_id = SCENE_OBJECT_NONE_ID;
 
         scene_timepoint _previous_frame_timepoint;
 
@@ -204,6 +213,8 @@ namespace cathedral::engine
 
         void init_descriptor_set_layout();
         void init_descriptor_set();
+
+        void add_root_object(std::unique_ptr<scene_object>&& object);
     };
 
 } // namespace cathedral::engine

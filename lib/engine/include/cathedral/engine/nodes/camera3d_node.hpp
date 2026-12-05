@@ -10,7 +10,7 @@ namespace cathedral::engine
     class camera3d_node : public internal::camera_node_base<perspective_camera>
     {
     public:
-        CATHEDRAL_SCENE_OBJECT_DECL(camera3d_node);
+        CATHEDRAL_SCENE_OBJECT;
 
         using camera_node_base::camera_node_base;
 
@@ -18,15 +18,14 @@ namespace cathedral::engine
 
         void editor_tick(scene& scene, double deltatime) override;
 
-        std::unique_ptr<scene_object> copy(const std::string& copy_name, bool copy_children) const override;
+        scene_object_id copy(const std::string& copy_name, bool copy_children) const override;
 
-        static constexpr char typestr[] = "CE::cam3";
-        constexpr node_type type() const override { return node_type::from_chars(typestr); }
+        constexpr node_type type() const override { return node_type::from_chars("CE::cam3"); }
 
     private:
         void update_data(scene& scene);
     };
 
     template <>
-    std::unique_ptr<camera3d_node> construct_node<camera3d_node>(std::string name, scene_object* parent, bool enabled);
+    std::unique_ptr<camera3d_node> construct_node<camera3d_node>(std::string name, scene_object_id parent, bool enabled);
 } // namespace cathedral::engine

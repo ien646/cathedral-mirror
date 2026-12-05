@@ -1,5 +1,6 @@
 #include <cathedral/engine/nodes/text_node.hpp>
 
+#include <cathedral/engine/scene_object_repository.hpp>
 #include <cathedral/engine/primitives/quad.hpp>
 #include <cathedral/engine/scene.hpp>
 
@@ -139,7 +140,7 @@ namespace cathedral::engine
         _instance_count = static_cast<uint32_t>(_text.size());
     }
 
-    std::unique_ptr<scene_object> text_node::copy(const std::string& name, const bool copy_children) const
+    scene_object_id text_node::copy(const std::string& name, const bool copy_children) const
     {
         auto result = copy_drawable<text_node>(name, copy_children);
 
@@ -149,7 +150,9 @@ namespace cathedral::engine
         result->_horizontal_spacing = _horizontal_spacing;
         result->_mode = _mode;
 
-        return result;
+        const auto id = result->id();
+        _scene->object_repository().insert(MOVE(result));
+        return id;
     }
 
     void text_node::render(scene& scene)
@@ -355,8 +358,7 @@ namespace cathedral::engine
                 set_material(_mat_name_var);
                 break;
             default:
-                CRITICAL_ERROR("Unhandled text node font mode");
-                break;
+                CRITICAL_ERROR("Unhandled text node font mode")
             }
             return;
         }
@@ -396,8 +398,7 @@ namespace cathedral::engine
             set_material(_mat_name_var);
             break;
         default:
-            CRITICAL_ERROR("Unhandled text node font mode");
-            break;
+            CRITICAL_ERROR("Unhandled text node font mode")
         }
 
         _needs_update_text_buffer = true;
@@ -429,8 +430,8 @@ namespace cathedral::engine
     }
 
     template <>
-    std::unique_ptr<text_node> construct_node<text_node>(std::string name, scene_object* parent, bool enabled)
+    std::unique_ptr<text_node> construct_node<text_node>(std::string name, scene_object_id parent_id, bool enabled)
     {
-        return std::make_unique<text_node>(MOVE(name), parent, enabled);
+        return std::make_unique<text_node>(MOVE(name), parent_id, enabled);
     }
 } // namespace cathedral::engine

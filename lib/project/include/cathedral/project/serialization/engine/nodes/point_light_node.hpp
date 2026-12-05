@@ -1,12 +1,7 @@
 #pragma once
 
 #include <cathedral/engine/nodes/point_light_node.hpp>
-
-#include <cereal/types/memory.hpp>
 #include <cereal/types/polymorphic.hpp>
-#include <cereal/types/string.hpp>
-
-#include <ranges>
 
 namespace cereal
 {

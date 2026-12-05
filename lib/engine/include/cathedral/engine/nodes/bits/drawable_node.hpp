@@ -37,6 +37,7 @@ namespace cathedral::engine
         void editor_tick(scene& scene, double deltatime) override;
 
         EXPORT_SCRIPT const std::vector<std::byte>& raw_uniform_data() const { return _uniform_data; }
+
         EXPORT_SCRIPT void set_raw_uniform_data(std::vector<std::byte> data) { _uniform_data = MOVE(data); }
 
         void update_uniform(const std::function<void(std::span<std::byte>&)>& func);
@@ -120,72 +121,9 @@ namespace cathedral::engine
             return result;
         }
 
-        EXPORT_SCRIPT gfx::shader_data_value get_node_uniform_variable_value(const std::string& name, const gfx::shader_data_type type) const
-        {
-            switch (type)
-            {
-            case gfx::shader_data_type::BOOL:
-                return get_node_uniform_variable_value<bool>(name);
-            case gfx::shader_data_type::INT:
-                return get_node_uniform_variable_value<int32_t>(name);
-            case gfx::shader_data_type::UINT:
-                return get_node_uniform_variable_value<uint32_t>(name);
-            case gfx::shader_data_type::FLOAT:
-                return get_node_uniform_variable_value<float>(name);
-            case gfx::shader_data_type::DOUBLE:
-                return get_node_uniform_variable_value<double>(name);
-            case gfx::shader_data_type::BVEC2:
-                return get_node_uniform_variable_value<glm::bvec2>(name);
-            case gfx::shader_data_type::BVEC3:
-                return get_node_uniform_variable_value<glm::bvec3>(name);
-            case gfx::shader_data_type::BVEC4:
-                return get_node_uniform_variable_value<glm::bvec4>(name);
-            case gfx::shader_data_type::IVEC2:
-                return get_node_uniform_variable_value<glm::ivec2>(name);
-            case gfx::shader_data_type::IVEC3:
-                return get_node_uniform_variable_value<glm::ivec3>(name);
-            case gfx::shader_data_type::IVEC4:
-                return get_node_uniform_variable_value<glm::ivec4>(name);
-            case gfx::shader_data_type::VEC2:
-                return get_node_uniform_variable_value<glm::vec2>(name);
-            case gfx::shader_data_type::VEC3:
-                return get_node_uniform_variable_value<glm::vec3>(name);
-            case gfx::shader_data_type::VEC4:
-                return get_node_uniform_variable_value<glm::vec4>(name);
-            case gfx::shader_data_type::UVEC2:
-                return get_node_uniform_variable_value<glm::uvec2>(name);
-            case gfx::shader_data_type::UVEC3:
-                return get_node_uniform_variable_value<glm::uvec3>(name);
-            case gfx::shader_data_type::UVEC4:
-                return get_node_uniform_variable_value<glm::uvec4>(name);
-            case gfx::shader_data_type::DVEC2:
-                return get_node_uniform_variable_value<glm::dvec2>(name);
-            case gfx::shader_data_type::DVEC3:
-                return get_node_uniform_variable_value<glm::dvec3>(name);
-            case gfx::shader_data_type::DVEC4:
-                return get_node_uniform_variable_value<glm::dvec4>(name);
-            case gfx::shader_data_type::MAT2X2:
-                return get_node_uniform_variable_value<glm::mat2x2>(name);
-            case gfx::shader_data_type::MAT2X3:
-                return get_node_uniform_variable_value<glm::mat2x3>(name);
-            case gfx::shader_data_type::MAT2X4:
-                return get_node_uniform_variable_value<glm::mat2x4>(name);
-            case gfx::shader_data_type::MAT3X2:
-                return get_node_uniform_variable_value<glm::mat3x2>(name);
-            case gfx::shader_data_type::MAT3X3:
-                return get_node_uniform_variable_value<glm::mat3x3>(name);
-            case gfx::shader_data_type::MAT3X4:
-                return get_node_uniform_variable_value<glm::mat3x4>(name);
-            case gfx::shader_data_type::MAT4X2:
-                return get_node_uniform_variable_value<glm::mat4x2>(name);
-            case gfx::shader_data_type::MAT4X3:
-                return get_node_uniform_variable_value<glm::mat4x3>(name);
-            case gfx::shader_data_type::MAT4X4:
-                return get_node_uniform_variable_value<glm::mat4x4>(name);
-            default:
-                CRITICAL_ERROR("Unhandled shader data type");
-            }
-        }
+        EXPORT_SCRIPT gfx::shader_data_value get_node_uniform_variable_value(
+            const std::string& name,
+            gfx::shader_data_type type) const;
 
         EXPORT_SCRIPT void set_node_uniform_variable_value(const std::string& name, gfx::shader_data_value value);
 
@@ -241,9 +179,9 @@ namespace cathedral::engine
         template <typename Target>
         std::unique_ptr<Target> copy_drawable(const std::string& name, const bool copy_children) const
         {
-            auto result = std::make_unique<Target>(name, _parent, !_disabled);
+            auto result = std::make_unique<Target>(name, _parent_id, !_disabled);
 
-            node::copy_into(*result, copy_children);
+            node::copy_properties_into(*result, copy_children);
 
             if (_mesh_name.has_value())
             {

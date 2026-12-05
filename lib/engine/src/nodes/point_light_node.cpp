@@ -1,5 +1,8 @@
 #include <cathedral/engine/nodes/point_light_node.hpp>
 
+#include <cathedral/engine/nodes/camera3d_node.hpp>
+#include <cathedral/engine/scene_object_repository.hpp>
+
 #include <cathedral/engine/scene.hpp>
 #include <cathedral/geometry/sphere.hpp>
 
@@ -83,26 +86,46 @@ namespace cathedral::engine
         return _data;
     }
 
-    std::unique_ptr<scene_object> point_light_node::copy(const std::string& copy_name, const bool copy_children) const
+    scene_object_id point_light_node::copy(const std::string& copy_name, const bool copy_children) const
     {
-        auto result = std::make_unique<point_light_node>(copy_name, _parent, !_disabled);
-        node::copy_into(*result, copy_children);
+        auto node = std::make_unique<point_light_node>(copy_name, _parent_id, !_disabled);
+        node::copy_properties_into(*node, copy_children);
 
-        result->_data = _data;
+        node->_data = _data;
 
-        return result;
+        const auto id = node->id();
+
+        _scene->object_repository().insert(MOVE(node));
+        return id;
     }
 
     void point_light_node::update_data(scene& scene)
     {
-        const auto* main_camera_node = scene.main_camera_3d_node();
-        if (main_camera_node == nullptr)
+        const scene_object_id main_camera_3d_id = scene.main_camera_3d();
+        if (main_camera_3d_id == SCENE_OBJECT_NONE_ID)
         {
             return;
         }
 
+        scene_object* obj = _scene->object_repository().find(main_camera_3d_id);
+        if (obj == nullptr)
+        {
+            log_warning(
+                "Scene has a main 3D camera id '{}' assigned but the corresponding object is missing from the scene",
+                main_camera_3d_id);
+            scene.set_main_camera_3d(SCENE_OBJECT_NONE_ID);
+            return;
+        }
+
+        const auto* cam3d = dynamic_cast<camera3d_node*>(obj);
+        if (cam3d == nullptr)
+        {
+            log_error("Scene main 3D camera with id '{}' has an invalid type", main_camera_3d_id);
+            return;
+        }
+
         const sphere s{ _data.position, _data.range };
-        const frustum_planes& frustum = main_camera_node->camera().get_frustum_planes();
+        const frustum_planes& frustum = cam3d->camera().get_frustum_planes();
         if (is_sphere_inside_frustum(s, frustum))
         {
             _data.position = world_position();
@@ -111,7 +134,7 @@ namespace cathedral::engine
     }
 
     template <>
-    std::unique_ptr<point_light_node> construct_node<point_light_node>(std::string name, scene_object* parent, bool enabled)
+    std::unique_ptr<point_light_node> construct_node<point_light_node>(std::string name, scene_object_id parent, bool enabled)
     {
         return std::make_unique<point_light_node>(MOVE(name), parent, enabled);
     }

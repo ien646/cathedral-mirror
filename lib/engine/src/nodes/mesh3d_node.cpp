@@ -1,5 +1,7 @@
 #include <cathedral/engine/nodes/mesh3d_node.hpp>
 
+#include "cathedral/engine/scene_object_repository.hpp"
+
 #include <cathedral/engine/scene.hpp>
 
 namespace cathedral::engine
@@ -37,7 +39,7 @@ namespace cathedral::engine
             _mesh = scene.load_mesh(*_mesh_name);
             _mesh_buffers = renderer_resource(scene.get_mesh_buffers(*_mesh_name, *_mesh), &scene.get_renderer());
         }
-        
+
         // Don't attempt to load unavailable meshes until next time
         _needs_update_mesh = false;
 
@@ -85,14 +87,17 @@ namespace cathedral::engine
         cmdbuff.drawIndexed(ixbuff.index_count(), _instance_count, 0, 0, 0);
     }
 
-    std::unique_ptr<scene_object> mesh3d_node::copy(const std::string& name, const bool copy_children) const
+    scene_object_id mesh3d_node::copy(const std::string& name, const bool copy_children) const
     {
-        return copy_drawable<mesh3d_node>(name, copy_children);
+        auto node = copy_drawable<mesh3d_node>(name, copy_children);
+        const auto id = node->id();
+        _scene->object_repository().insert(MOVE(node));
+        return id;
     }
 
     template <>
-    std::unique_ptr<mesh3d_node> construct_node<mesh3d_node>(std::string name, scene_object* parent, bool enabled)
+    std::unique_ptr<mesh3d_node> construct_node<mesh3d_node>(std::string name, scene_object_id parent_id, bool enabled)
     {
-        return std::make_unique<mesh3d_node>(MOVE(name), parent, enabled);
+        return std::make_unique<mesh3d_node>(MOVE(name), parent_id, enabled);
     }
 } // namespace cathedral::engine

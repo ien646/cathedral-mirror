@@ -1,5 +1,7 @@
 #include <cathedral/engine/nodes/camera2d_node.hpp>
 
+#include "cathedral/engine/scene_object_repository.hpp"
+
 #include <cathedral/engine/scene.hpp>
 
 namespace cathedral::engine
@@ -26,9 +28,12 @@ namespace cathedral::engine
         update_data(scene);
     }
 
-    std::unique_ptr<scene_object> camera2d_node::copy(const std::string& copy_name, const bool copy_children) const
+    scene_object_id camera2d_node::copy(const std::string& copy_name, const bool copy_children) const
     {
-        return copy_camera_node<camera2d_node>(copy_name, copy_children);
+        auto node = copy_camera_node<camera2d_node>(copy_name, copy_children);
+        const auto id = node->id();
+        _scene->object_repository().insert(MOVE(node));
+        return id;
     }
 
     void camera2d_node::update_data(scene& scene)
@@ -58,7 +63,7 @@ namespace cathedral::engine
     }
 
     template <>
-    std::unique_ptr<camera2d_node> construct_node<camera2d_node>(std::string name, scene_object* parent, bool enabled)
+    std::unique_ptr<camera2d_node> construct_node<camera2d_node>(std::string name, scene_object_id parent, bool enabled)
     {
         return std::make_unique<camera2d_node>(MOVE(name), parent, enabled);
     }

@@ -1,8 +1,9 @@
 #include <cathedral/engine/nodes/node.hpp>
 
+#include <cathedral/engine/scene.hpp>
 #include <cathedral/memory.hpp>
 
-#include <cathedral/engine/scene.hpp>
+#include <cathedral/engine/scene_object_repository.hpp>
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtc/matrix_transform.hpp>
@@ -113,7 +114,7 @@ namespace cathedral::engine
             // Check if any parent nodes need to recalculate world model matrix and
             // regenerate their cached world model matrix in order of left to right
             auto regen_nodes = get_scratch_vector<node*>();
-            scene_object* parent_node = _parent;
+            scene_object* parent_node = parent();
             while (parent_node != nullptr)
             {
                 if (auto* const node = dynamic_cast<engine::node*>(parent_node))
@@ -138,8 +139,9 @@ namespace cathedral::engine
 
     void node::tick_setup(scene& scene)
     {
-        for (const auto& child : _children)
+        for (const auto& child_id : _children_ids)
         {
+            auto* child = _scene->object_repository().find(child_id);
             child->tick_setup(scene);
         }
     }
@@ -151,8 +153,9 @@ namespace cathedral::engine
             return;
         }
 
-        for (const auto& child : _children)
+        for (const auto& child_id : _children_ids)
         {
+            auto* child = _scene->object_repository().find(child_id);
             child->tick(scene, deltatime);
         }
 
@@ -176,8 +179,9 @@ namespace cathedral::engine
             return;
         }
 
-        for (const auto& child : _children)
+        for (const auto& child_id : _children_ids)
         {
+            auto* child = _scene->object_repository().find(child_id);
             child->editor_tick(scene, deltatime);
         }
 
@@ -192,11 +196,13 @@ namespace cathedral::engine
         }
     }
 
-    std::unique_ptr<scene_object> node::copy(const std::string& copy_name, const bool copy_children) const
+    scene_object_id node::copy(const std::string& copy_name, const bool copy_children) const
     {
-        auto result = std::make_unique<node>(copy_name, _parent, !_disabled);
-        copy_into(*result, copy_children);
-        return result;
+        auto node = std::make_unique<engine::node>(copy_name, _parent_id, !_disabled);
+        copy_properties_into(*node, copy_children);
+        const auto id = node->id();
+        _scene->object_repository().insert(MOVE(node));
+        return id;
     }
 
     void node::recalculate_world_model() const
@@ -205,9 +211,9 @@ namespace cathedral::engine
 
         const auto local_model = _local_transform.get_model_matrix();
 
-        if (_parent != nullptr)
+        if (has_parent())
         {
-            if (const auto* parent_node = dynamic_cast<const node*>(_parent))
+            if (const auto* parent_node = dynamic_cast<const node*>(parent()))
             {
                 _world_model = parent_node->world_model_matrix() * local_model;
             }
@@ -219,9 +225,9 @@ namespace cathedral::engine
 
         if (previous != _world_model)
         {
-            for (const auto& child : _children)
+            for (const auto& child_id : _children_ids)
             {
-                if (const auto child_node = dynamic_cast<node*>(child.get()))
+                if (const auto child_node = dynamic_cast<node*>(_scene->object_repository().find(child_id)))
                 {
                     child_node->recalculate_world_model();
                 }
@@ -231,23 +237,28 @@ namespace cathedral::engine
         _world_model_needs_regen = false;
     }
 
-    void node::copy_children_into(scene_object& target) const
+    void node::copy_children_into(const scene_object& target) const
     {
-        for (const auto& child : _children)
+        for (const auto& child_id : _children_ids)
         {
-            auto copy = child->copy(child->name(), true);
-            target.add_child_node(MOVE(copy));
+            const auto* child = _scene->object_repository().find(child_id);
+            const auto copy_id = child->copy(child->name(), true);
+            _scene->reparent_object(copy_id, target.id());
         }
     }
 
-    void node::copy_into(node& target, const bool copy_children) const
+    void node::copy_properties_into(node& target, const bool copy_children) const
     {
+        // Transform
         target.set_local_transform(_local_transform);
+
+        // Scripts
         for (const auto& name : _script_names)
         {
             target.add_script(name);
         }
 
+        // Children
         if (copy_children)
         {
             copy_children_into(target);
@@ -255,8 +266,8 @@ namespace cathedral::engine
     }
 
     template <>
-    std::unique_ptr<node> construct_node<node>(std::string name, scene_object* parent, bool enabled)
+    std::unique_ptr<node> construct_node<node>(std::string name, scene_object_id parent_id, bool enabled)
     {
-        return std::make_unique<node>(MOVE(name), parent, enabled);
+        return std::make_unique<node>(MOVE(name), parent_id, enabled);
     }
 } // namespace cathedral::engine

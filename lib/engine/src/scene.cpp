@@ -1,9 +1,9 @@
 #include <cathedral/engine/scene.hpp>
 
+#include <cathedral/bits/scratch_memory.hpp>
 #include <cathedral/engine/node_factory.hpp>
+#include <cathedral/engine/scene_object_repository.hpp>
 #include <cathedral/gfx/check.hpp>
-
-#include <ien/algorithm.hpp>
 
 #include <print>
 #include <ranges>
@@ -65,6 +65,7 @@ layout(set = 0, binding = 0) uniform _scene_uniform_data_ {{
 
     scene::scene(scene_args args)
         : _args(MOVE(args))
+        , _object_repository(std::make_unique<scene_object_repository>())
         , _mesh_buffer_storage(_args.prenderer)
     {
         CRITICAL_CHECK_NOTNULL(_args.loaders.font_loader);
@@ -133,31 +134,34 @@ layout(set = 0, binding = 0) uniform _scene_uniform_data_ {{
             mat->update();
         }
 
-        for (const auto& node : _root_nodes)
+        for (const auto& obj_id : _root_object_ids)
         {
-            if (node->enabled())
+            auto* obj = _object_repository->find(obj_id);
+            if (obj->enabled())
             {
-                node->tick_setup(*this);
+                obj->tick_setup(*this);
             }
         }
 
         if (_in_editor)
         {
-            for (const auto& node : _root_nodes)
+            for (const auto& obj_id : _root_object_ids)
             {
-                if (node->enabled())
+                auto* obj = _object_repository->find(obj_id);
+                if (obj->enabled())
                 {
-                    node->editor_tick(*this, deltatime_s);
+                    obj->editor_tick(*this, deltatime_s);
                 }
             }
         }
         else
         {
-            for (const auto& node : _root_nodes)
+            for (const auto& obj_id : _root_object_ids)
             {
-                if (node->enabled())
+                auto* obj = _object_repository->find(obj_id);
+                if (obj->enabled())
                 {
-                    node->tick(*this, deltatime_s);
+                    obj->tick(*this, deltatime_s);
                 }
             }
         }
@@ -179,59 +183,71 @@ layout(set = 0, binding = 0) uniform _scene_uniform_data_ {{
         }
     }
 
-    scene_object* scene::add_root_node(const std::string& name, const node_type type)
+    void scene::add_root_object(scene_object_id id)
     {
-        auto snode = construct_node(type);
-        snode->set_name(name);
-        return add_root_node(MOVE(snode));
-    }
-
-    scene_object* scene::add_root_node(std::unique_ptr<scene_object>&& node)
-    {
-        _root_nodes.push_back(MOVE(node));
-        return _root_nodes.back().get();
-    }
-
-    scene_object* scene::get_node(const std::string& name)
-    {
-        const auto it = std::ranges::find_if(_root_nodes, [&name](const auto& node) { return node->name() == name; });
-
-        if (it != _root_nodes.end())
+        if (_root_object_ids.contains(id))
         {
-            return it->get();
+            log_warning("Attempt to add already present scene root object with id '{}'", id);
+            return;
         }
-        return nullptr;
+        _root_object_ids.emplace(id);
     }
 
-    void scene::remove_node(const std::string& name)
+    scene_object_id scene::add_root_object(const std::string& name, const node_type type)
     {
-        const auto it = std::ranges::find_if(_root_nodes, [&name](const auto& node) { return node->name() == name; });
-
-        CRITICAL_CHECK(it != _root_nodes.end(), "Node not found");
-        ien::erase_unsorted(_root_nodes, it);
-    }
-
-    std::unique_ptr<scene_object> scene::detach_node(const std::string& name)
-    {
-        const auto it = std::ranges::find_if(_root_nodes, [&name](const auto& node) { return node->name() == name; });
-        if (it == _root_nodes.end())
-        {
-            return {};
-        }
-        std::unique_ptr<scene_object> result(it->release());
-        ien::erase_unsorted(_root_nodes, it);
+        auto obj = construct_node(type);
+        obj->set_name(name);
+        const auto result = obj->id();
+        _object_repository->insert(move(obj));
+        _root_object_ids.emplace(result);
         return result;
+    }
+
+    scene_object_id scene::find_object(const std::string& name)
+    {
+        auto cleanup_objects = get_scratch_vector<scene_object_id>();
+
+        const auto it = std::ranges::find_if(_root_object_ids, [&](const auto object_id) {
+            auto* obj = _object_repository->find(object_id);
+            if (obj == nullptr)
+            {
+                log_warning(
+                    "Scene contains a root object id '{}' no longer present in scene object repository. Removing for sanity",
+                    object_id);
+                cleanup_objects.push_back(object_id);
+                return false;
+            }
+            return obj->name() == name;
+        });
+
+        if (it != _root_object_ids.end())
+        {
+            return *it;
+        }
+        return SCENE_OBJECT_NONE_ID;
+    }
+
+    void scene::remove_root_object(const std::string& name)
+    {
+        const scene_object* obj = _object_repository->find_by_name(name);
+        if (obj == nullptr)
+        {
+            log_error("Attempt to remove non present scene root node with name '{}'", name);
+            return;
+        }
+
+        _root_object_ids.erase(obj->id());
+        _object_repository->remove(obj->id());
     }
 
     bool scene::contains_node(const std::string& name) const
     {
-        return std::ranges::find_if(_root_nodes, [&name](const auto& node) { return node->name() == name; })
-               != _root_nodes.end();
+        return _object_repository->find_by_name(name) != nullptr;
     }
 
-    const std::vector<std::unique_ptr<scene_object>>& scene::root_nodes() const
+    const std::flat_set<scene_object_id>& scene::root_nodes() const
     {
-        return _root_nodes;
+        return _root_object_ids;
     }
 
     void scene::update_uniform(const std::function<void(scene_uniform_data&)>& func)
@@ -280,10 +296,14 @@ layout(set = 0, binding = 0) uniform _scene_uniform_data_ {{
         return _args.loaders.font_loader(name, *this);
     }
 
-    void scene::load_nodes(std::vector<std::unique_ptr<scene_object>>&& root_nodes)
+    void scene::load_objects(std::vector<std::unique_ptr<scene_object>>&& root_objects)
     {
         CATHEDRAL_VK_RESULT_CHECKED(_args.prenderer->vkctx().device().waitIdle());
-        _root_nodes = MOVE(root_nodes);
+        for (auto&& obj : root_objects)
+        {
+            _root_object_ids.insert(obj->id());
+            _object_repository->insert(MOVE(obj));
+        }
     }
 
     void scene::set_frame_point_light(const point_light_data& data)
@@ -332,7 +352,8 @@ layout(set = 0, binding = 0) uniform _scene_uniform_data_ {{
             }
             for (const auto& child : node->children())
             {
-                get_nodes_of_type(type, child.get(), target);
+                auto* child_node = node->get_scene()->object_repository().find(child);
+                get_nodes_of_type(type, child_node, target);
             }
         }
     } // namespace
@@ -340,9 +361,11 @@ layout(set = 0, binding = 0) uniform _scene_uniform_data_ {{
     std::vector<scene_object*> scene::get_nodes_by_type(const node_type type) const
     {
         std::vector<scene_object*> result;
-        for (auto& node : _root_nodes)
+        for (auto& object_id : _root_object_ids)
         {
-            get_nodes_of_type(type, node.get(), result);
+            auto* obj = _object_repository->find(object_id);
+            CRITICAL_CHECK_NOTNULL(obj);
+            get_nodes_of_type(type, obj, result);
         }
         return result;
     }
@@ -352,14 +375,14 @@ layout(set = 0, binding = 0) uniform _scene_uniform_data_ {{
         return _last_deltatime;
     }
 
-    void scene::set_main_camera_3d_node(camera3d_node* node)
+    void scene::set_main_camera_3d(const scene_object_id id)
     {
-        _main_camera_3d = node;
+        _main_camera_3d_id = id;
     }
 
-    camera3d_node* scene::main_camera_3d_node() const
+    scene_object_id scene::main_camera_3d() const
     {
-        return _main_camera_3d;
+        return _main_camera_3d_id;
     }
 
     void scene::draw_debug_line(std::vector<debug::line_vertex> vertices, const double lifetime_seconds) const
@@ -367,65 +390,76 @@ layout(set = 0, binding = 0) uniform _scene_uniform_data_ {{
         _debug_line_renderer->add_line(MOVE(vertices), lifetime_seconds);
     }
 
-    const std::vector<std::unique_ptr<scene_object>>& scene::get_node_siblings(const scene_object* node) const
+    std::span<const scene_object_id> scene::get_object_siblings(const scene_object_id id) const
     {
-        if (node->has_parent())
+        auto* obj = _object_repository->find(id);
+        if (obj == nullptr)
         {
-            return node->parent()->children();
+            log_error("Unable to find root object with id '{}'", id);
+            return {};
         }
-        return _root_nodes;
+
+        if (obj->has_parent())
+        {
+            return obj->parent()->children();
+        }
+        return _root_object_ids;
     }
 
-    const scene_object* scene::get_node_sibling(const scene_object* node, const std::string& name) const
+    scene_object_id scene::get_object_sibling(const scene_object_id id, const std::string& name) const
     {
-        if (node == nullptr || name.empty())
+        if (id == SCENE_OBJECT_NONE_ID || name.empty())
         {
-            return nullptr;
+            return SCENE_OBJECT_NONE_ID;
         }
 
-        const auto& siblings = get_node_siblings(node);
-        const auto it = std::ranges::find_if(siblings, [&name](const std::unique_ptr<scene_object>& sibling) {
-            return sibling->name() == name;
+        const auto& siblings = get_object_siblings(id);
+        const auto it = std::ranges::find_if(siblings, [&](const scene_object_id sibling_id) {
+            const auto* node = _object_repository->find(sibling_id);
+            CRITICAL_CHECK_NOTNULL(node);
+            return node->name() == name;
         });
+
         if (it == siblings.end())
         {
-            return nullptr;
+            return SCENE_OBJECT_NONE_ID;
         }
-        return it->get();
+        return *it;
     }
 
-    void scene::reparent_node(const scene_object* node, scene_object* parent)
+    void scene::reparent_object(const scene_object_id obj_id, const scene_object_id parent_id)
     {
-        if (node->has_parent())
-        {
-            auto node_owning_uptr = node->parent()->orphan_child(node);
-            CRITICAL_CHECK_NOTNULL(node_owning_uptr);
+        auto* obj = _object_repository->find(obj_id);
+        CRITICAL_CHECK_NOTNULL(obj);
 
-            if (parent == nullptr)
+        if (obj->has_parent())
+        {
+            obj->parent()->orphan_child(obj_id);
+            if (parent_id == SCENE_OBJECT_NONE_ID)
             {
-                _root_nodes.push_back(MOVE(node_owning_uptr));
+                _root_object_ids.emplace(obj_id);
             }
             else
             {
-                parent->add_child_node(MOVE(node_owning_uptr));
+                auto* parent = _object_repository->find(parent_id);
+                obj->set_parent(parent_id);
+                parent->unsafe_add_child_object_ref(obj_id);
             }
         }
         else
         {
-            if (parent != nullptr)
+            if (parent_id != SCENE_OBJECT_NONE_ID)
             {
-                const auto it = std::ranges::find_if(_root_nodes, [node](const std::unique_ptr<scene_object>& root_node) {
-                    return root_node.get() == node;
-                });
-
-                if (it == _root_nodes.end())
+                const auto it = std::ranges::find(_root_object_ids, obj_id);
+                if (it == _root_object_ids.end())
                 {
                     CRITICAL_ERROR(
-                        "Incoherent scene node parent state: Node has no parent but is not found in scene root nodes");
+                        "Incoherent scene object parent state: Object has no parent but is not found in scene root objects");
                 }
 
-                parent->add_child_node(MOVE(*it));
-                _root_nodes.erase(it);
+                auto* parent = _object_repository->find(parent_id);
+                parent->unsafe_add_child_object_ref(*it);
+                _root_object_ids.erase(it);
             }
         }
     }
@@ -438,6 +472,11 @@ layout(set = 0, binding = 0) uniform _scene_uniform_data_ {{
     uint32_t scene::last_frame_node_count() const
     {
         return _last_frame_node_count;
+    }
+
+    scene_object_repository& scene::object_repository() const
+    {
+        return *_object_repository;
     }
 
     void scene::init_descriptor_set_layout()
@@ -469,5 +508,11 @@ layout(set = 0, binding = 0) uniform _scene_uniform_data_ {{
         write.dstBinding = 0;
         write.dstSet = *_scene_descriptor_set;
         get_renderer().vkctx().device().updateDescriptorSets(write, {});
+    }
+
+    void scene::add_root_object(std::unique_ptr<scene_object>&& object)
+    {
+        _root_object_ids.emplace(object->id());
+        _object_repository->insert(MOVE(object));
     }
 } // namespace cathedral::engine

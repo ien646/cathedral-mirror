@@ -3,9 +3,7 @@
 #include <cathedral/core.hpp>
 #include <cathedral/engine/nodes/mesh3d_node.hpp>
 
-#include <cereal/types/memory.hpp>
 #include <cereal/types/polymorphic.hpp>
-#include <cereal/types/string.hpp>
 
 namespace cereal
 {

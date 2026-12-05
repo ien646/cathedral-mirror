@@ -4,16 +4,7 @@
 #include <cathedral/engine/nodes/camera2d_node.hpp>
 
 #include <cathedral/project/serialization/engine/camera.hpp>
-#include <cathedral/project/serialization/engine/transform.hpp>
-
-#include <cathedral/glm_serializers.hpp>
-
-#include <cereal/types/memory.hpp>
 #include <cereal/types/polymorphic.hpp>
-#include <cereal/types/string.hpp>
-#include <cereal/types/vector.hpp>
-
-#include <ranges>
 
 namespace cereal
 {

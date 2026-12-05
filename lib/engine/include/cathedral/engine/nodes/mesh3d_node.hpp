@@ -13,21 +13,20 @@ namespace cathedral::engine
     class mesh3d_node final : public drawable_node
     {
     public:
-        CATHEDRAL_SCENE_OBJECT_DECL(mesh3d_node);
+        CATHEDRAL_SCENE_OBJECT;
 
         using drawable_node::drawable_node;
         using drawable_node::set_material;
         using drawable_node::set_mesh;
 
-        std::unique_ptr<scene_object> copy(const std::string& name, bool copy_children) const override;
+        scene_object_id copy(const std::string& name, bool copy_children) const override;
 
-        static constexpr char typestr[] = "CE::msh3";
-        constexpr node_type type() const override { return node_type::from_chars(typestr); }
+        constexpr node_type type() const override { return node_type::from_chars("CE::msh3"); }
 
     protected:
         void render(scene& scene) override;
     };
 
     template <>
-    std::unique_ptr<mesh3d_node> construct_node<mesh3d_node>(std::string name, scene_object* parent, bool enabled);
+    std::unique_ptr<mesh3d_node> construct_node<mesh3d_node>(std::string name, scene_object_id parent_id, bool enabled);
 } // namespace cathedral::engine

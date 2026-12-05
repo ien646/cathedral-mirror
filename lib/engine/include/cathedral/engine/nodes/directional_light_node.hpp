@@ -8,7 +8,7 @@ namespace cathedral::engine
     class directional_light_node : public node
     {
     public:
-        CATHEDRAL_SCENE_OBJECT_DECL(directional_light_node);
+        CATHEDRAL_SCENE_OBJECT;
 
         using node::node;
 
@@ -22,14 +22,13 @@ namespace cathedral::engine
         void tick(scene& scene, double deltatime) override;
         void editor_tick(scene& scene, double deltatime) override;
 
-        std::unique_ptr<scene_object> copy(const std::string& copy_name, bool copy_children) const override;
+        scene_object_id copy(const std::string& copy_name, bool copy_children) const override;
 
         auto& data() { return _data; }
 
         const auto& data() const { return _data; }
 
-        static constexpr char typestr[] = "CE::dirl";
-        constexpr node_type type() const override { return node_type::from_chars(typestr); }
+        constexpr node_type type() const override { return node_type::from_chars("CE::dirl"); }
 
     private:
         directional_light_data _data = {};
@@ -40,6 +39,6 @@ namespace cathedral::engine
     template <>
     std::unique_ptr<directional_light_node> construct_node<directional_light_node>(
         std::string name,
-        scene_object* parent,
+        scene_object_id parent,
         bool enabled);
 } // namespace cathedral::engine

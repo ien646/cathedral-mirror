@@ -1,10 +1,14 @@
 #include <cathedral/editor/editor_window/scene_tree.hpp>
 
+#include "cathedral/engine/scene_object_id.hpp"
+
 #include <cathedral/engine/nodes/camera2d_node.hpp>
+#include <cathedral/engine/nodes/camera3d_node.hpp>
 #include <cathedral/engine/nodes/directional_light_node.hpp>
 #include <cathedral/engine/nodes/mesh3d_node.hpp>
 #include <cathedral/engine/nodes/point_light_node.hpp>
 #include <cathedral/engine/nodes/text_node.hpp>
+#include <cathedral/engine/scene_object_repository.hpp>
 
 #include <cathedral/engine/scene.hpp>
 
@@ -20,7 +24,7 @@ namespace cathedral::editor
         {
             _last_scene = &scene;
 
-            _selected_nodes.clear();
+            _selected_objects.clear();
             _open_context_menu_flag = false;
             _rename_mode = false;
             _reparent_mode = false;
@@ -33,7 +37,7 @@ namespace cathedral::editor
             // Keep local copy of node pointers to avoid iterator invalidation
             const auto nodes = scene.root_nodes()
                                | std::views::transform(
-                                   [](const std::unique_ptr<engine::scene_object>& node) { return node.get(); })
+                                   [&](const engine::scene_object_id id) { return scene.object_repository().find(id); })
                                | std::ranges::to<std::vector<engine::scene_object*>>();
 
             ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
@@ -45,16 +49,16 @@ namespace cathedral::editor
 
             if (!_open_context_menu_flag && ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right))
             {
-                _selected_nodes.clear();
+                _selected_objects.clear();
                 _open_context_menu_flag = true;
             }
         }
         ImGui::End();
 
-        if (ImGui::IsKeyPressed(ImGuiKey_F2) && _selected_nodes.size() == 1)
+        if (ImGui::IsKeyPressed(ImGuiKey_F2) && _selected_objects.size() == 1)
         {
             _rename_mode = true;
-            _rename_buffer = (*_selected_nodes.begin())->name();
+            _rename_buffer = (*_selected_objects.begin())->name();
             _rename_buffer.resize(256, 0);
         }
     }
@@ -63,12 +67,12 @@ namespace cathedral::editor
     {
         if (_rename_mode)
         {
-            if (_selected_nodes.empty())
+            if (_selected_objects.empty())
             {
                 log_error("Attempt to rename node without node selection");
                 _rename_mode = false;
             }
-            if (_selected_nodes.size() > 1)
+            if (_selected_objects.size() > 1)
             {
                 log_error("Attempt to rename with multiple nodes selected");
                 _rename_mode = false;
@@ -77,14 +81,14 @@ namespace cathedral::editor
 
         if (_reparent_mode)
         {
-            if (_selected_nodes.empty())
+            if (_selected_objects.empty())
             {
                 log_error("Attempt to reparent node without node selection");
                 _reparent_mode = false;
             }
         }
 
-        const bool rename = _rename_mode && _selected_nodes.size() == 1 && _selected_nodes.contains(&node);
+        const bool rename = _rename_mode && _selected_objects.size() == 1 && _selected_objects.contains(&node);
 
         const std::string id = rename ? "##" + node.name() : node.name();
 
@@ -96,12 +100,12 @@ namespace cathedral::editor
         {
             flags |= ImGuiTreeNodeFlags_Bullet | ImGuiTreeNodeFlags_Leaf;
         }
-        if (_selected_nodes.contains(&node) && !rename)
+        if (_selected_objects.contains(&node) && !rename)
         {
             flags |= ImGuiTreeNodeFlags_Selected;
         }
 
-        if (_reparent_mode && _selected_nodes.contains(&node))
+        if (_reparent_mode && _selected_objects.contains(&node))
         {
             ImGui::BeginDisabled();
         }
@@ -111,7 +115,7 @@ namespace cathedral::editor
             ImGui::SetNextItemOpen(true);
         }
         const bool node_open = ImGui::TreeNodeEx(id.c_str(), flags);
-        if (_reparent_mode && _selected_nodes.contains(&node))
+        if (_reparent_mode && _selected_objects.contains(&node))
         {
             ImGui::EndDisabled();
         }
@@ -134,7 +138,7 @@ namespace cathedral::editor
                 _rename_buffer = _rename_buffer.c_str();
                 auto target_name = _rename_buffer;
                 size_t attempts = 0;
-                while (scene.get_node_sibling(&node, target_name))
+                while (scene.get_object_sibling(node.id(), target_name))
                 {
                     ++attempts;
                     target_name = _rename_buffer.c_str() + std::format("({})", attempts);
@@ -142,8 +146,8 @@ namespace cathedral::editor
                 node.set_name(target_name);
                 _rename_mode = false;
 
-                _selected_nodes.clear();
-                _selected_nodes.emplace(&node);
+                _selected_objects.clear();
+                _selected_objects.emplace(&node);
             }
             else if (ImGui::IsItemDeactivated())
             {
@@ -151,19 +155,24 @@ namespace cathedral::editor
             }
         }
 
-        if (_reparent_mode && node_clicked_left && !_selected_nodes.contains(&node))
+        if (_reparent_mode && node_clicked_left && !_selected_objects.contains(&node))
         {
-            for (auto& selected_node : _selected_nodes)
+            for (auto& selected_node : _selected_objects)
             {
-                scene.reparent_node(selected_node, &node);
+                scene.reparent_object(selected_node->id(), node.id());
             }
             _reparent_mode = false;
         }
 
         if (node_open)
         {
-            for (const auto& child : node.children())
+            for (const auto child_id : node.children())
             {
+                auto* child = scene.object_repository().find(child_id);
+                if (child == nullptr)
+                {
+                    node.remove_child(child_id);
+                }
                 draw_node(scene, *child);
             }
             ImGui::TreePop();
@@ -171,29 +180,29 @@ namespace cathedral::editor
 
         if (node_clicked_left)
         {
-            if (ctrl_clicked && _selected_nodes.contains(&node))
+            if (ctrl_clicked && _selected_objects.contains(&node))
             {
-                _selected_nodes.erase(&node);
+                _selected_objects.erase(&node);
             }
             else
             {
                 if (!ctrl_clicked)
                 {
-                    _selected_nodes.clear();
+                    _selected_objects.clear();
                 }
-                _selected_nodes.insert(&node);
+                _selected_objects.insert(&node);
             }
         }
 
         if (node_clicked_right)
         {
-            if (!_selected_nodes.contains(&node))
+            if (!_selected_objects.contains(&node))
             {
                 if (!ctrl_clicked)
                 {
-                    _selected_nodes.clear();
+                    _selected_objects.clear();
                 }
-                _selected_nodes.insert(&node);
+                _selected_objects.insert(&node);
             }
             _open_context_menu_flag = true;
         }
@@ -210,18 +219,18 @@ namespace cathedral::editor
 
         if (ImGui::BeginPopup("##scene_tree_context_menu"))
         {
-            if (_selected_nodes.empty())
+            if (_selected_objects.empty())
             {
                 new_root_node_menu(scene);
             }
-            else if (_selected_nodes.size() == 1)
+            else if (_selected_objects.size() == 1)
             {
                 new_child_node_menu();
 
                 if (ImGui::Selectable("Rename"))
                 {
                     _rename_mode = true;
-                    _rename_buffer = (*_selected_nodes.begin())->name();
+                    _rename_buffer = (*_selected_objects.begin())->name();
                     _rename_buffer.resize(256, 0);
                 }
                 if (ImGui::Selectable("Reparent"))
@@ -230,18 +239,18 @@ namespace cathedral::editor
                 }
                 if (ImGui::Selectable("Duplicate"))
                 {
-                    duplicate_selected_nodes(scene);
+                    duplicate_selected_objects(scene);
                 }
                 if (ImGui::Selectable("Make root"))
                 {
-                    scene.reparent_node(*_selected_nodes.begin(), nullptr);
+                    scene.reparent_object((*_selected_objects.begin())->id(), engine::SCENE_OBJECT_NONE_ID);
                 }
                 if (ImGui::Selectable("Delete"))
                 {
                     delete_selected_nodes(scene);
                 }
             }
-            else if (_selected_nodes.size() > 1)
+            else if (_selected_objects.size() > 1)
             {
                 if (ImGui::Selectable("Reparent"))
                 {
@@ -249,13 +258,13 @@ namespace cathedral::editor
                 }
                 if (ImGui::Selectable("Duplicate"))
                 {
-                    duplicate_selected_nodes(scene);
+                    duplicate_selected_objects(scene);
                 }
                 if (ImGui::Selectable("Make root"))
                 {
-                    for (const auto* selected_node : _selected_nodes)
+                    for (const auto* selected_obj : _selected_objects)
                     {
-                        scene.reparent_node(selected_node, nullptr);
+                        scene.reparent_object(selected_obj->id(), engine::SCENE_OBJECT_NONE_ID);
                     }
                 }
                 if (ImGui::Selectable("Delete"))
@@ -269,18 +278,18 @@ namespace cathedral::editor
 
     void scene_tree::delete_selected_nodes(engine::scene& scene)
     {
-        for (auto* node : _selected_nodes)
+        for (const auto* object : _selected_objects)
         {
-            if (node->has_parent())
+            if (object->has_parent())
             {
-                node->parent()->remove_child(node->name());
+                object->parent()->remove_child(object->name());
             }
             else
             {
-                scene.remove_node(node->name());
+                scene.remove_root_object(object->name());
             }
         }
-        _selected_nodes.clear();
+        _selected_objects.clear();
     }
 
     void scene_tree::new_root_node_menu(engine::scene& scene)
@@ -288,7 +297,7 @@ namespace cathedral::editor
         const auto get_available_name = [&] {
             std::string target_name = "new node";
             size_t attempts = 0;
-            while (scene.get_node(target_name) != nullptr)
+            while (scene.find_object(target_name) != engine::SCENE_OBJECT_NONE_ID)
             {
                 target_name = std::format("new node ({})", ++attempts);
             }
@@ -301,39 +310,39 @@ namespace cathedral::editor
         {
             if (ImGui::MenuItem("Camera2D"))
             {
-                created_node = scene.add_root_node<engine::camera2d_node>(get_available_name());
+                created_node = scene.add_root_object<engine::camera2d_node>(get_available_name());
             }
             if (ImGui::MenuItem("Camera3D"))
             {
-                created_node = scene.add_root_node<engine::camera3d_node>(get_available_name());
+                created_node = scene.add_root_object<engine::camera3d_node>(get_available_name());
             }
             if (ImGui::MenuItem("Directional Light"))
             {
-                created_node = scene.add_root_node<engine::directional_light_node>(get_available_name());
+                created_node = scene.add_root_object<engine::directional_light_node>(get_available_name());
             }
             if (ImGui::MenuItem("Node"))
             {
-                created_node = scene.add_root_node<engine::node>(get_available_name());
+                created_node = scene.add_root_object<engine::node>(get_available_name());
             }
             if (ImGui::MenuItem("Mesh3D"))
             {
-                created_node = scene.add_root_node<engine::mesh3d_node>(get_available_name());
+                created_node = scene.add_root_object<engine::mesh3d_node>(get_available_name());
             }
             if (ImGui::MenuItem("Point Light"))
             {
-                created_node = scene.add_root_node<engine::point_light_node>(get_available_name());
+                created_node = scene.add_root_object<engine::point_light_node>(get_available_name());
             }
             if (ImGui::MenuItem("Text"))
             {
-                created_node = scene.add_root_node<engine::text_node>(get_available_name());
+                created_node = scene.add_root_object<engine::text_node>(get_available_name());
             }
             ImGui::EndMenu();
         }
 
         if (created_node != nullptr)
         {
-            _selected_nodes.clear();
-            _selected_nodes.insert(created_node);
+            _selected_objects.clear();
+            _selected_objects.insert(created_node);
 
             _rename_buffer = created_node->name();
             _rename_buffer.resize(256, 0);
@@ -343,7 +352,7 @@ namespace cathedral::editor
 
     void scene_tree::new_child_node_menu()
     {
-        auto* selected_node = *_selected_nodes.begin();
+        auto* selected_node = *_selected_objects.begin();
 
         const auto get_available_name = [&] {
             std::string target_name = "new node";
@@ -361,39 +370,39 @@ namespace cathedral::editor
         {
             if (ImGui::MenuItem("Camera2D"))
             {
-                created_node = selected_node->add_child_node<engine::camera2d_node>(get_available_name());
+                created_node = selected_node->create_child_node<engine::camera2d_node>(get_available_name());
             }
             if (ImGui::MenuItem("Camera3D"))
             {
-                created_node = selected_node->add_child_node<engine::camera3d_node>(get_available_name());
+                created_node = selected_node->create_child_node<engine::camera3d_node>(get_available_name());
             }
             if (ImGui::MenuItem("Directional Light"))
             {
-                created_node = selected_node->add_child_node<engine::directional_light_node>(get_available_name());
+                created_node = selected_node->create_child_node<engine::directional_light_node>(get_available_name());
             }
             if (ImGui::MenuItem("Node"))
             {
-                created_node = selected_node->add_child_node<engine::node>(get_available_name());
+                created_node = selected_node->create_child_node<engine::node>(get_available_name());
             }
             if (ImGui::MenuItem("Mesh3D"))
             {
-                created_node = selected_node->add_child_node<engine::mesh3d_node>(get_available_name());
+                created_node = selected_node->create_child_node<engine::mesh3d_node>(get_available_name());
             }
             if (ImGui::MenuItem("Point Light"))
             {
-                created_node = selected_node->add_child_node<engine::point_light_node>(get_available_name());
+                created_node = selected_node->create_child_node<engine::point_light_node>(get_available_name());
             }
             if (ImGui::MenuItem("Text"))
             {
-                created_node = selected_node->add_child_node<engine::text_node>(get_available_name());
+                created_node = selected_node->create_child_node<engine::text_node>(get_available_name());
             }
             ImGui::EndMenu();
         }
 
         if (created_node != nullptr)
         {
-            _selected_nodes.clear();
-            _selected_nodes.insert(created_node);
+            _selected_objects.clear();
+            _selected_objects.insert(created_node);
 
             _rename_buffer = created_node->name();
             _rename_buffer.resize(256, 0);
@@ -403,12 +412,12 @@ namespace cathedral::editor
         }
     }
 
-    void scene_tree::duplicate_selected_nodes(engine::scene& scene)
+    void scene_tree::duplicate_selected_objects(engine::scene& scene)
     {
         const auto get_available_root_name = [&](const engine::scene_object* node) {
             std::string target_name = node->name();
             size_t attempts = 0;
-            while (scene.get_node(target_name) != nullptr)
+            while (scene.find_object(target_name) != engine::SCENE_OBJECT_NONE_ID)
             {
                 target_name = std::format("{} ({})", node->name(), ++attempts);
             }
@@ -425,18 +434,18 @@ namespace cathedral::editor
             return target_name;
         };
 
-        for (const auto* node : _selected_nodes)
+        for (const auto* node : _selected_objects)
         {
             const auto name = node->has_parent() ? get_available_child_name(node, node->parent())
                                                  : get_available_root_name(node);
-            auto copy = node->copy(name, true);
+            const auto copy_id = node->copy(name, true);
             if (node->has_parent())
             {
-                node->parent()->add_child_node(MOVE(copy));
+                scene.reparent_object(copy_id, node->parent()->id());
             }
             else
             {
-                scene.add_root_node(MOVE(copy));
+                scene.reparent_object(copy_id, engine::SCENE_OBJECT_NONE_ID);
             }
         }
     }

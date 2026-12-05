@@ -1,5 +1,8 @@
 #include <cathedral/engine/scene_object.hpp>
 
+#include "cathedral/engine/scene.hpp"
+#include "cathedral/engine/scene_object_repository.hpp"
+
 #include <cathedral/engine/node_factory.hpp>
 #include <cathedral/engine/node_type.hpp>
 #include <cathedral/engine/nodes/text_node.hpp>
@@ -16,10 +19,15 @@ namespace cathedral::engine
         std::atomic_uint32_t uid_counter = 0;
     }
 
-    scene_object::scene_object(std::string name, scene_object* parent, const bool enabled)
-        : _uid(uid_counter++)
+    void internal::unsafe_set_scene_object_id(scene_object& obj, const scene_object_id id)
+    {
+        obj.unsafe_set_id(id);
+    }
+
+    scene_object::scene_object(std::string name, const scene_object_id parent_id, const bool enabled)
+        : _id(uid_counter++)
+        , _parent_id(parent_id)
         , _name(MOVE(name))
-        , _parent(parent)
         , _disabled(!enabled)
     {
     }
@@ -71,19 +79,76 @@ namespace cathedral::engine
         return result;
     }
 
-    scene_object* scene_object::add_child_node(const std::string& name, const node_type type)
+    void scene_object::set_scene(scene* scene)
+    {
+        _scene = scene;
+    }
+
+    scene* scene_object::get_scene() const
+    {
+        return _scene;
+    }
+
+    bool scene_object::has_parent() const
+    {
+        return _parent_id != SCENE_OBJECT_NONE_ID;
+    }
+
+    scene_object* scene_object::parent() const
+    {
+        if (_parent_id == SCENE_OBJECT_NONE_ID)
+        {
+            return nullptr;
+        }
+        return _scene->object_repository().find(_parent_id);
+    }
+
+    void scene_object::set_parent(const scene_object_id parent)
+    {
+        if (_parent_id != SCENE_OBJECT_NONE_ID)
+        {
+            // Erase child id from parent directly
+            const auto it = std::ranges::find(this->parent()->_children_ids, _id);
+            if (it != this->parent()->_children_ids.end())
+            {
+                this->parent()->_children_ids.erase(it);
+            }
+        }
+        _parent_id = parent;
+    }
+
+    scene_object_id scene_object::create_child_node(const std::string& name, const node_type type)
     {
         auto snode = construct_node(type);
         snode->set_name(name);
-        return add_child_node(MOVE(snode));
+
+        const scene_object_id result = snode->id();
+        _scene->object_repository().insert(MOVE(snode));
+        _children_ids.emplace(result);
+        return result;
+    }
+
+    void scene_object::remove_child(const scene_object_id id)
+    {
+        const auto it = std::ranges::find(_children_ids, id);
+        if (it == _children_ids.end())
+        {
+            log_warning("Attempt to remove child with id '{}', but it is not a child of '{}'", id, _id);
+            return;
+        }
+        _scene->object_repository().remove(*it);
+        _children_ids.erase(it);
     }
 
     void scene_object::remove_child(const std::string& name)
     {
-        const auto it = std::ranges::find_if(_children, [&name](const auto& node) { return node->name() == name; });
+        const auto it = std::ranges::find_if(_children_ids, [this, &name](const scene_object_id node_id) {
+            return _scene->object_repository().find(node_id)->name() == name;
+        });
 
-        CRITICAL_CHECK(it != _children.end(), "Child node not found");
-        ien::erase_unsorted(_children, it);
+        _scene->object_repository().remove(*it);
+        CRITICAL_CHECK(it != _children_ids.end(), "Child node not found");
+        _children_ids.erase(*it);
     }
 
     void scene_object::disable()
@@ -103,44 +168,41 @@ namespace cathedral::engine
 
     bool scene_object::contains_child(const std::string& name) const
     {
-        return std::ranges::find_if(_children, [&name](const auto& child) { return child->name() == name; })
-               != _children.end();
+        return std::ranges::find_if(
+                   _children_ids,
+                   [this, &name](const auto child_id) {
+                       auto* obj = _scene->object_repository().find(child_id);
+                       return obj->name() == name;
+                   })
+               != _children_ids.end();
     }
 
-    scene_object* scene_object::get_child(const std::string& name)
+    void scene_object::orphan_child(scene_object_id child_id)
     {
-        const auto it = std::ranges::find_if(_children, [&name](auto& child) { return child->name() == name; });
-        CRITICAL_CHECK(it != _children.end(), "Node not found");
-        return it->get();
-    }
-
-    std::unique_ptr<scene_object> scene_object::orphan_child(const scene_object* node)
-    {
-        const auto it = std::ranges::find_if(_children, [node](const std::unique_ptr<scene_object>& child) {
-            return child.get() == node;
-        });
-        if (it == _children.end())
+        if (!_children_ids.contains(child_id))
         {
-            log_error("Attempt to orphan non existent child '{}'", static_cast<const void*>(node));
+            log_error("Attempt to orphan non existent child '{}'", child_id);
+            return;
         }
-        std::unique_ptr<scene_object> result(it->release());
-        result->_parent = nullptr;
-        _children.erase(it);
-        return result;
+
+        auto* child = _scene->object_repository().find(child_id);
+        child->_parent_id = SCENE_OBJECT_NONE_ID;
+        _children_ids.erase(child_id);
     }
 
-    std::unique_ptr<scene_object> scene_object::orphan_child(const std::string& name)
+    void scene_object::orphan_child(const std::string& name)
     {
-        const auto it = std::ranges::find_if(_children, [&name](auto& child) { return child->name() == name; });
-        if (it == _children.end())
+        const auto it = std::ranges::find_if(_children_ids, [this, &name](const scene_object_id child_id) {
+            return _scene->object_repository().find(child_id)->name() == name;
+        });
+        if (it == _children_ids.end())
         {
             log_error("Attempt to orphan non existent child '{}'", name);
-            return {};
+            return;
         }
-        std::unique_ptr<scene_object> result(it->release());
-        result->_parent = nullptr;
-        _children.erase(it);
-        return result;
+        scene_object* obj = _scene->object_repository().find(*it);
+        obj->_parent_id = SCENE_OBJECT_NONE_ID;
+        _children_ids.erase(it);
     }
 
     bool scene_object::is_editor_node() const
@@ -198,19 +260,18 @@ namespace cathedral::engine
         return _script_names;
     }
 
-    void scene_object::fix_parent_references(scene_object* parent)
+    void scene_object::unsafe_add_child_object_ref(const scene_object_id id)
     {
-        _parent = parent;
-        for (const auto& node : _children)
-        {
-            node->fix_parent_references(this);
-        }
+        _children_ids.emplace(id);
     }
 
-    scene_object* scene_object::add_child_node(std::unique_ptr<scene_object> node)
+    void scene_object::unsafe_add_child_node(std::unique_ptr<scene_object>&& child)
     {
-        node->_parent = this;
-        _children.push_back(MOVE(node));
-        return _children.back().get();
+        _children_ids.emplace(child->id());
+    }
+
+    void scene_object::unsafe_set_id(const scene_object_id id)
+    {
+        _id = id;
     }
 } // namespace cathedral::engine

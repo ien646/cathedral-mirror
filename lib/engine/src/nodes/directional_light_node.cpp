@@ -1,6 +1,7 @@
 #include <cathedral/engine/scene.hpp>
 
 #include <cathedral/engine/nodes/directional_light_node.hpp>
+#include <cathedral/engine/scene_object_repository.hpp>
 
 #include <glm/ext/matrix_transform.hpp>
 
@@ -53,21 +54,25 @@ namespace cathedral::engine
         update_data(scene);
     }
 
-    std::unique_ptr<scene_object> directional_light_node::copy(const std::string& copy_name, const bool copy_children) const
+    scene_object_id directional_light_node::copy(const std::string& copy_name, const bool copy_children) const
     {
-        auto result = std::make_unique<directional_light_node>(copy_name, _parent, !_disabled);
+        auto node = std::make_unique<directional_light_node>(copy_name, _parent_id, !_disabled);
 
-        node::copy_into(*result, copy_children);
-        result->_data = _data;
+        node::copy_properties_into(*node, copy_children);
+        node->_data = _data;
 
-        return result;
+        const auto id = node->id();
+        _scene->object_repository().insert(MOVE(node));
+
+        return id;
     }
 
     void directional_light_node::update_data(scene& scene)
     {
         constexpr glm::vec3 DIRECTION_ZERO = { 0.0F, 1.0F, 0.0F }; // Looking straight down
 
-        glm::mat4 rotation = glm::rotate(glm::mat4{ 1.0F }, glm::radians(_local_transform.rotation().x), glm::vec3{ 1.0F, 0.0F, 0.0F });
+        glm::mat4 rotation =
+            glm::rotate(glm::mat4{ 1.0F }, glm::radians(_local_transform.rotation().x), glm::vec3{ 1.0F, 0.0F, 0.0F });
         rotation = glm::rotate(rotation, glm::radians(_local_transform.rotation().y), glm::vec3{ 0.0F, 1.0F, 0.0F });
         rotation = glm::rotate(rotation, glm::radians(_local_transform.rotation().z), glm::vec3{ 0.0F, 0.0F, 1.0F });
         _data.direction = glm::xyz(rotation * glm::vec4(DIRECTION_ZERO, 1.0F));
@@ -78,7 +83,7 @@ namespace cathedral::engine
     template <>
     std::unique_ptr<directional_light_node> construct_node<directional_light_node>(
         std::string name,
-        scene_object* parent,
+        scene_object_id parent,
         bool enabled)
     {
         return std::make_unique<directional_light_node>(MOVE(name), parent, enabled);

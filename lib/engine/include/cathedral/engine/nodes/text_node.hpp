@@ -12,7 +12,7 @@ namespace cathedral::engine
     class text_node : public drawable_node
     {
     public:
-        CATHEDRAL_SCENE_OBJECT_DECL(text_node);
+        CATHEDRAL_SCENE_OBJECT;
 
         using drawable_node::drawable_node;
 
@@ -33,11 +33,9 @@ namespace cathedral::engine
 
         void tick_setup(scene& scene) override;
 
-        std::unique_ptr<scene_object> copy(const std::string& name, bool copy_children) const override;
+        scene_object_id copy(const std::string& name, bool copy_children) const override;
 
-        static constexpr char typestr[] = "CE::text";
-
-        constexpr node_type type() const override { return node_type::from_chars(typestr); }
+        constexpr node_type type() const override { return node_type::from_chars("CE::text"); }
 
     private:
         std::u32string _text = U"Lorem Ipsum";
@@ -66,5 +64,5 @@ namespace cathedral::engine
     };
 
     template <>
-    std::unique_ptr<text_node> construct_node<text_node>(std::string name, scene_object* parent, bool enabled);
+    std::unique_ptr<text_node> construct_node<text_node>(std::string name, scene_object_id parent_id, bool enabled);
 } // namespace cathedral::engine

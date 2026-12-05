@@ -8,7 +8,7 @@ namespace cathedral::engine
     class node : public scene_object
     {
     public:
-        CATHEDRAL_SCENE_OBJECT_DECL(node);
+        CATHEDRAL_SCENE_OBJECT;
 
         using scene_object::scene_object;
 
@@ -37,19 +37,18 @@ namespace cathedral::engine
         void tick(scene& scene, double deltatime) override;
         void editor_tick(scene& scene, double deltatime) override;
 
-        std::unique_ptr<scene_object> copy(const std::string& copy_name, bool copy_children) const override;
+        scene_object_id copy(const std::string& copy_name, bool copy_children) const override;
 
-        static constexpr char typestr[] = "CE::node";
-        constexpr node_type type() const override { return node_type::from_chars(typestr); }
+        constexpr node_type type() const override { return node_type::from_chars("CE::node"); }
 
     protected:
         transform _local_transform;
 
         void recalculate_world_model() const;
 
-        void copy_children_into(scene_object& target) const;
+        void copy_children_into(const scene_object& target) const;
 
-        virtual void copy_into(node& target, bool copy_children) const;
+        virtual void copy_properties_into(node& target, bool copy_children) const;
 
     private:
         mutable glm::mat4 _world_model;
@@ -57,5 +56,5 @@ namespace cathedral::engine
     };
 
     template <>
-    std::unique_ptr<node> construct_node<node>(std::string name, scene_object* parent, bool enabled);
+    std::unique_ptr<node> construct_node<node>(std::string name, scene_object_id parent, bool enabled);
 } // namespace cathedral::engine

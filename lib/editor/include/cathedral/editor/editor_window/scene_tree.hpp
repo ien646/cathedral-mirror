@@ -13,13 +13,13 @@ namespace cathedral::editor
     public:
         void tick(engine::scene& scene);
 
-        const unordered_set<engine::scene_object*>& selected_nodes() const { return _selected_nodes; }
+        const unordered_set<engine::scene_object*>& selected_nodes() const { return _selected_objects; }
 
         static constexpr auto WINDOW_ID = "Scene tree";
 
     private:
         engine::scene* _last_scene = nullptr;
-        unordered_set<engine::scene_object*> _selected_nodes;
+        unordered_set<engine::scene_object*> _selected_objects;
         bool _open_context_menu_flag = false;
 
         bool _rename_mode = false;
@@ -37,6 +37,6 @@ namespace cathedral::editor
         void new_root_node_menu(engine::scene& scene);
         void new_child_node_menu();
 
-        void duplicate_selected_nodes(engine::scene& scene);
+        void duplicate_selected_objects(engine::scene& scene);
     };
 } // namespace cathedral::editor

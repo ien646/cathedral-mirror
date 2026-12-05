@@ -1,6 +1,7 @@
 #include <cathedral/script/dynamic_script.hpp>
 
 #include <cathedral/engine/scene.hpp>
+#include <cathedral/engine/scene_object.hpp>
 #include <cathedral/script/dynamic_calls.hpp>
 #include <cathedral/script/global_state.hpp>
 #include <cathedral/script/helpers.hpp>

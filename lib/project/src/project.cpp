@@ -14,6 +14,22 @@
 
 #include <ranges>
 
+namespace
+{
+    // This struct is used to deserialize/serialize scene data without the need of renderer and asset loader instances
+    struct scene_impostor
+    {
+        // Name must match the name used in standard engine::scene serialization functions
+        std::vector<std::unique_ptr<cathedral::engine::scene_object>> root_nodes;
+
+        template <typename Archive>
+        void CEREAL_SERIALIZE_FUNCTION_NAME(Archive& ar)
+        {
+            ar(cereal::make_nvp("root_nodes", root_nodes));
+        }
+    };
+} // namespace
+
 namespace cathedral::project
 {
     project::project()
@@ -312,19 +328,6 @@ namespace cathedral::project
 
         return result;
     }
-
-    // This struct is used to deserialize/serialize scene data without the need of renderer and asset loader instances
-    struct scene_impostor
-    {
-        // Name must match the name used in standard engine::scene serialization functions
-        std::vector<std::unique_ptr<engine::scene_object>> root_nodes;
-
-        template <typename Archive>
-        void CEREAL_SERIALIZE_FUNCTION_NAME(Archive& ar)
-        {
-            ar(cereal::make_nvp("root_nodes", root_nodes));
-        }
-    };
 
     std::vector<std::unique_ptr<engine::scene_object>> project::get_scene_root_nodes(const std::string& scene_name) const
     {

@@ -1,5 +1,7 @@
 #include <cathedral/engine/nodes/camera3d_node.hpp>
 
+#include "cathedral/engine/scene_object_repository.hpp"
+
 #include <cathedral/engine/scene.hpp>
 
 namespace cathedral::engine
@@ -26,9 +28,12 @@ namespace cathedral::engine
         update_data(scene);
     }
 
-    std::unique_ptr<scene_object> camera3d_node::copy(const std::string& copy_name, const bool copy_children) const
+    scene_object_id camera3d_node::copy(const std::string& copy_name, const bool copy_children) const
     {
-        return copy_camera_node<camera3d_node>(copy_name, copy_children);
+        auto node = copy_camera_node<camera3d_node>(copy_name, copy_children);
+        const auto id = node->id();
+        _scene->object_repository().insert(MOVE(node));
+        return id;
     }
 
     void camera3d_node::update_data(scene& scene)
@@ -50,21 +55,13 @@ namespace cathedral::engine
                 data.projection3d = _camera.get_projection_matrix();
                 data.view3d = _camera.get_view_matrix();
             });
-
-            if (_parent != nullptr)
-            {
-                scene.set_main_camera_3d_node(dynamic_cast<camera3d_node*>(_parent->get_child(_name)));
-            }
-            else
-            {
-                scene.set_main_camera_3d_node(dynamic_cast<camera3d_node*>(scene.get_node(_name)));
-            }
+            scene.set_main_camera_3d(_id);
         }
     }
 
     template <>
-    std::unique_ptr<camera3d_node> construct_node<camera3d_node>(std::string name, scene_object* parent, bool enabled)
+    std::unique_ptr<camera3d_node> construct_node<camera3d_node>(std::string name, scene_object_id parent_id, bool enabled)
     {
-        return std::make_unique<camera3d_node>(MOVE(name), parent, enabled);
+        return std::make_unique<camera3d_node>(MOVE(name), parent_id, enabled);
     }
 } // namespace cathedral::engine

@@ -38,17 +38,17 @@ namespace cathedral::editor
         init_callbacks();
         init_material();
 
-        _camera_node = _scene->add_root_node<engine::camera3d_node>("camera");
+        _camera_node = _scene->add_root_object<engine::camera3d_node>("camera");
         _camera_node->set_local_position({ 0.0F, 0.0F, -5.0F });
         _camera_node->set_main_camera(true);
 
-        _mesh_node = _scene->add_root_node<engine::mesh3d_node>("mesh");
+        _mesh_node = _scene->add_root_object<engine::mesh3d_node>("mesh");
         _mesh_node->set_enabled(false);
         _mesh_node->set_material(MATERIAL_NAME);
 
         _mesh_node->add_script(engine::make_native_script("spin", nullptr, &script_tick, nullptr, nullptr));
 
-        const auto sun = _scene->add_root_node<engine::directional_light_node>("sun");
+        const auto sun = _scene->add_root_object<engine::directional_light_node>("sun");
         sun->set_intensity(0.9F);
         sun->set_color(glm::vec3{ 1.0F, 1.0F, 1.0F });
         sun->set_local_rotation(glm::vec3(-30.0F, -30.0F, 0.0F));
